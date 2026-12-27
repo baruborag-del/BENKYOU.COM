@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>3D VALORANT風 バトロワ FPS（大きな街版）</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87ceeb; font-family: sans-serif; user-select: none; cursor: crosshair; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ui { position: absolute; top: 10px; left: 10px; color: #fff; font-size: 12px; text-shadow: 1px 1px 2px #000, 0 0 4px #000; pointer-events: none; line-height: 1.5; }
+  #top-right { position: absolute; top: 10px; right: 15px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; cursor: auto; z-index: 5; }
+  #alive-box { background: rgba(255, 70, 85, 0.92); border: 2px solid #fff; padding: 5px 14px; border-radius: 6px; color: #fff; font-size: 16px; font-weight: bold; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+  #storm-box { background: rgba(142, 68, 173, 0.92); border: 2px solid #fff; padding: 4px 12px; border-radius: 6px; color: #fff; font-size: 13px; font-weight: bold; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+  #pause-btn { background: #1e272e; color: #fff; border: 2px solid #00ffcc; padding: 6px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+  #bottom-ui { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 14px; font-weight: bold; text-shadow: 2px 2px 0 #000; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: auto; z-index: 5; }
+  .bar-row { display: flex; align-items: center; gap: 8px; background: rgba(15, 25, 35, 0.92); padding: 6px 14px; border-radius: 8px; border: 2px solid #ff4655; white-space: nowrap; }
+  .btn { background: #2c3e50; color: #fff; border: 1px solid #00ffcc; padding: 5px 9px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+  .btn.active { background: #ff4655; border-color: #ffd32a; }
+  .heal-btn { border-color: #2ecc71; color: #2ecc71; }
+  #pad { position: absolute; bottom: 15px; left: 15px; display: grid; grid-template-columns: repeat(3, 36px); gap: 4px; cursor: auto; z-index: 5; }
+  .pad-btn { width: 36px; height: 36px; background: rgba(44, 62, 80, 0.85); color: #fff; border: 1px solid #fff; border-radius: 4px; font-weight: bold; cursor: pointer; }
+  #hit-msg { position: absolute; top: 32%; left: 50%; transform: translate(-50%, -50%); color: #ff4655; font-size: 28px; font-weight: bold; text-shadow: 2px 2px 0 #000; pointer-events: none; opacity: 0; transition: opacity 0.08s; }
+  #flash-overlay { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+  #heal-cast { position: absolute; top: 58%; left: 50%; transform: translate(-50%, -50%); background: rgba(15, 25, 35, 0.92); border: 2px solid #2ecc71; padding: 12px 24px; border-radius: 8px; color: #2ecc71; font-weight: bold; text-align: center; display: none; pointer-events: none; z-index: 15; }
+  #heal-bar-bg { width: 200px; height: 12px; background: #222; border-radius: 6px; margin-top: 8px; overflow: hidden; border: 1px solid #fff; }
+  #heal-bar-fill { width: 0%; height: 100%; background: #2ecc71; }
+  #pause-menu { position: absolute; inset: 0; background: rgba(10, 15, 25, 0.85); display: none; flex-direction: column; justify-content: center; align-items: center; gap: 16px; color: #fff; z-index: 20; cursor: auto; }
+  .menu-card { background: #1e272e; border: 2px solid #00ffcc; padding: 20px 30px; border-radius: 10px; display: flex; flex-direction: column; gap: 14px; align-items: center; min-width: 260px; }
+  .menu-btn { width: 100%; padding: 10px; font-size: 16px; font-weight: bold; border-radius: 6px; border: none; cursor: pointer; background: #ff4655; color: #fff; }
+  .menu-btn.sec { background: #2c3e50; border: 1px solid #00ffcc; }
+  #mode-menu { position: absolute; inset: 0; display: flex; color: #fff; z-index: 30; cursor: auto; text-shadow: 1px 1px 3px #000; }
+  body.lobby #ui, body.lobby #top-right, body.lobby #pad, body.lobby #bottom-ui, body.lobby #hit-msg { display: none; }
+  .lb-panel { position: absolute; background: rgba(8, 20, 60, 0.7); border: 2px solid rgba(255,255,255,0.35); border-radius: 12px; padding: 12px 16px; }
+  .lb-profile { top: 16px; left: 16px; width: 250px; font-weight: bold; color: #ffd32a; }
+  .lb-xp { height: 10px; background: #222; border-radius: 5px; overflow: hidden; margin-top: 8px; }
+  #xp-fill { height: 100%; background: linear-gradient(90deg, #ffd32a, #ff9f1a); }
+  .lb-title { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 900; font-style: italic; white-space: nowrap; }
+  .lb-title span { color: #ffd32a; }
+  .lb-locker { left: 16px; top: 120px; width: 180px; }
+  #skin-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .lb-play { position: absolute; right: 20px; bottom: 20px; width: 270px; display: flex; flex-direction: column; gap: 10px; }
+  .lb-mode { background: rgba(8, 20, 60, 0.8); color: #fff; border: 3px solid rgba(255,255,255,0.3); border-radius: 10px; padding: 9px 14px; font-size: 16px; font-weight: bold; text-align: left; cursor: pointer; }
+  .lb-mode small { display: block; font-size: 11px; font-weight: normal; }
+  .lb-mode.sel { border-color: #ffd32a; background: rgba(120, 50, 190, 0.92); }
+  #play-btn { background: linear-gradient(#ffe94d, #ffb400); color: #2b1b00; border: none; border-radius: 10px; padding: 18px; font-size: 28px; font-weight: 900; font-style: italic; cursor: pointer; box-shadow: 0 5px 0 #a86f00; }
+  #play-btn:hover { filter: brightness(1.12); }
+  @media (max-width: 700px) {
+    .lb-title { display: none; }
+    .lb-locker { top: 90px; width: 120px; padding: 8px; }
+    .lb-play { width: 190px; right: 8px; bottom: 8px; }
+    #play-btn { font-size: 20px; padding: 12px; }
+  }
+  #settings-btn { position: absolute; top: 14px; right: 16px; width: 52px; height: 52px; font-size: 28px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.35); background: rgba(8,20,60,0.8); cursor: pointer; }
+  #settings-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 5; }
+  #settings-panel .lb-mode { width: 100%; }
+</style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="ui">
+  <b>【VALORANT風 3D FPS バトロワ（大きな街版）】<br>
+  ・<b>[バトロワモード]</b> 降下中はWASDで移動 ｜ 宝箱で武器とシールド ｜ <b>[4]</b> ピストル<br>
+  ・<b>[ドパガキモード限定・3連続キル]</b> FEVER！ 弾無限＆連射2倍＆敵の弾は無効／敵が大集合</b><br>
+  ・<b>[画面クリック]</b> マウス固定（上下左右に視点移動） ｜ <b>[Esc]</b> 解除<br>
+  ・<b>[WASD]</b> 移動 ｜ <b>[1/2/3]</b> 武器 ｜ <b>[R]</b> リロード ｜ <b>[Q]</b> フラッシュ ｜ <b>[E]</b> スモーク<br>
+  ・<b>[右クリック長押し / Zキー長押し]</b> 狙いながら左クリックで射撃可能！<br>
+  ・<b>[宝箱]</b> 低確率で回復キット ｜ <b>[H]</b> 3秒回復 ｜ <b>[P]</b> 一時停止
+</div>
+
+<div id="top-right">
+  <div id="alive-box">残り生存: <span id="alive">61 / 61</span></div>
+  <div id="storm-box">安全地帯 半径: <span id="storm-rad">3400</span>m</div>
+  <button id="pause-btn">⏸ 一時停止 (P)</button>
+</div>
+
+<div id="pad">
+  <div></div><button class="pad-btn" id="m-up">↑</button><div></div>
+  <button class="pad-btn" id="m-left">←</button><button class="pad-btn" id="m-down">↓</button><button class="pad-btn" id="m-right">→</button>
+</div>
+
+<div id="heal-cast">
+  <div id="heal-text">回復キット使用中... 3.0秒</div>
+  <div id="heal-bar-bg"><div id="heal-bar-fill"></div></div>
+</div>
+
+<div id="bottom-ui">
+  <div class="bar-row">
+    <button class="btn active" id="w-0">1:ヴァンダル(AR)</button>
+    <button class="btn" id="w-1">2:オペレーター(SR)</button>
+    <button class="btn" id="w-2">3:ジャッジ(SG)</button>
+    <button class="btn" id="w-3" style="display:none;">4:ピストル</button>
+    <button class="btn" id="btn-zoom">🔍狙う(長押し)</button>
+  </div>
+  <div class="bar-row">
+    <div style="color:#ffd32a;">Lv.<span id="level">1</span></div>
+    <div>HP: <span id="hp" style="color:#2ecc71;">100</span></div>
+    <div id="shield-box" style="display:none;">🛡 <span id="shield" style="color:#4fc3f7;">0</span></div>
+    <div>弾: <span id="ammo" style="color:#ff0;">40</span></div>
+    <div>キル: <span id="kills" style="color:#ff4655;">0</span></div>
+    <button class="btn heal-btn" id="btn-heal">✚ 回復+25 (<span id="medkits">0</span>)</button>
+    <button class="btn" id="btn-flash">フラッシュ</button>
+    <button class="btn" id="btn-smoke">スモーク</button>
+    <button class="btn" id="btn-reload">リロード</button>
+  </div>
+</div>
+
+<div id="pause-menu">
+  <h1 style="margin:0;color:#ff4655;">PAUSED</h1>
+  <div class="menu-card">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span>感度:</span>
+      <input type="range" id="sens-slider" min="0.3" max="3.0" step="0.1" value="1.0">
+      <span id="sens-val">1.0</span>
+    </div>
+    <button class="menu-btn" id="resume-btn">▶ ゲームに戻る</button>
+    <button class="menu-btn sec" id="restart-btn">🏠 ロビーに戻る</button>
+  </div>
+</div>
+
+<div id="mode-menu">
+  <div class="lb-profile lb-panel">
+    <div id="profile-text"></div>
+    <div class="lb-xp"><div id="xp-fill"></div></div>
+  </div>
+  <div class="lb-title">バトロワ FPS <span>ロビー</span></div>
+  <div class="lb-locker lb-panel">
+    <b>ロッカー（敵の姿）</b>
+    <div id="skin-list"></div>
+  </div>
+  <button id="settings-btn" title="設定">⚙️</button>
+  <div id="settings-panel">
+    <div class="menu-card">
+      <h2 style="margin:0;">⚙️ 設定</h2>
+      <div>画質を選んでね</div>
+      <button class="lb-mode" id="q-high">✨ きれい<small>遠くまで表示・細かい描き込み</small></button>
+      <button class="lb-mode" id="q-lite">🚀 軽量化<small>表示距離と描き込みを減らして軽くする</small></button>
+      <button class="menu-btn" id="settings-close">閉じる</button>
+    </div>
+  </div>
+  <div class="lb-play">
+    <button class="lb-mode" id="mode-dopa">🔥 ドパガキモード<small>ボーナスタイム（FEVER）あり</small></button>
+    <button class="lb-mode" id="mode-team">🔵🔴 チーム戦<small>建物の中で5対5・3分でキル数が多い方の勝ち</small></button>
+    <button class="lb-mode" id="mode-br">🪂 バトロワモード<small>100人・降下・装備集め</small></button>
+    <button id="play-btn">ゲーム開始！</button>
+  </div>
+</div>
+<div id="dead-menu" style="position:absolute;inset:0;background:rgba(40,0,10,0.82);display:none;flex-direction:column;justify-content:center;align-items:center;gap:16px;color:#fff;z-index:25;cursor:auto;">
+  <h1 style="margin:0;color:#ff4655;">やられた！</h1>
+  <div id="dead-text" style="font-weight:bold;"></div>
+  <div class="menu-card">
+    <button class="menu-btn" id="continue-btn">▶ 続ける（その場で復活）</button>
+    <button class="menu-btn sec" id="lobby-btn">🏠 ロビーに戻る</button>
+  </div>
+</div>
+<div id="loading" style="position:absolute;inset:0;background:linear-gradient(#10245e,#2a1b6b);display:none;flex-direction:column;justify-content:center;align-items:center;gap:18px;color:#fff;z-index:40;cursor:wait;">
+  <div id="load-title" style="font-size:34px;font-weight:900;font-style:italic;">読み込み中…</div>
+  <div style="width:min(420px,80vw);height:18px;background:#111;border:2px solid #fff;border-radius:10px;overflow:hidden;"><div id="load-fill" style="width:0;height:100%;background:linear-gradient(90deg,#ffd32a,#ff9f1a);"></div></div>
+  <div id="load-pct" style="font-weight:bold;color:#ffd32a;">0%</div>
+  <div id="load-tip" style="font-size:14px;padding:0 16px;text-align:center;"></div>
+</div>
+<div id="hit-msg">KILL!</div>
+<div id="flash-overlay"></div>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const hitMsg = document.getElementById('hit-msg');
+const pauseMenu = document.getElementById('pause-menu');
+const sensSlider = document.getElementById('sens-slider');
+const sensVal = document.getElementById('sens-val');
+const healCastEl = document.getElementById('heal-cast');
+const healTextEl = document.getElementById('heal-text');
+const healBarFill = document.getElementById('heal-bar-fill');
+
+const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+resize();
+window.addEventListener('resize', resize);
+
+let sensitivity = 1.0;
+sensSlider.addEventListener('input', () => {
+  sensitivity = parseFloat(sensSlider.value);
+  sensVal.textContent = sensitivity.toFixed(1);
+});
+
+const WEAPONS = [
+  { name: 'ヴァンダル', maxAmmo: 40, cd: 6, auto: true, pellets: 1, body: 25, head: 75, spread: 0.04, color: '#ff4655', gw: 85, gh: 140 },
+  { name: 'オペレーター', maxAmmo: 1, cd: 30, auto: false, pellets: 1, body: 100, head: 200, spread: 0.0, color: '#00ffcc', gw: 65, gh: 170 },
+  { name: 'ジャッジ', maxAmmo: 6, cd: 24, auto: false, pellets: 8, body: 12.5, head: 25, spread: 0.14, color: '#ffd32a', gw: 105, gh: 130 },
+  { name: 'ピストル', maxAmmo: 12, cd: 14, auto: false, pellets: 1, body: 20, head: 50, spread: 0.03, color: '#ecf0f1', gw: 50, gh: 95 }
+];
+
+const TOTAL_ENEMIES = 60, HEAL_DURATION = 180, BOT_MAX_HP = 100;
+let MAP_LIMIT = 3200;
+const houses = [], decor = []; // 入れる家と、当たり判定のない飾り
+const player = { x: 0, z: 0, eyeY: 110, angle: 0, pitch: 0, speed: 7.0 };
+let currentWep = 0, isZoomed = false, hp = 100, kills = 0, ammo = 40, isReloading = false;
+let medkits = 0, healCast = 0, gameOver = false, isPaused = false;
+let recoil = 0, muzzle = 0, smokeTimer = 0, dmgFlash = 0, healFlash = 0;
+let shootCd = 0, isMouseDown = false, lastRawX = null, lastRawY = null;
+let reloadT = 0;
+const mags = WEAPONS.map(w => w.maxAmmo); // 武器ごとの残弾
+const PITCH_MAX = 0.6, RELOAD_FRAMES = 36;
+
+let stormRadius = 3500, stormTick = 0;
+
+const move = { up: false, down: false, left: false, right: false };
+const enemies = [], buildings = [], particles = [], tracers = [], chests = [], items = [];
+
+const THEMES = {
+  tower: { f: '#34495e', s: '#2c3e50', t: '#5d6d7e' },
+  city: { f: '#546e7a', s: '#37474f', t: '#78909c' },
+  brick: { f: '#8d6e63', s: '#6d4c41', t: '#a1887f' },
+  cover: { f: '#607d8b', s: '#455a64', t: '#90a4ae' }
+};
+
+const grid = new Map(), CELL = 500;
+const cellKey = (i, j) => i * 1000 + j;
+function buildGrid() {
+  grid.clear();
+  for (const b of buildings) {
+    for (let i = Math.floor((b.x - b.w / 2 - 80) / CELL); i <= Math.floor((b.x + b.w / 2 + 80) / CELL); i++)
+      for (let j = Math.floor((b.z - b.d / 2 - 80) / CELL); j <= Math.floor((b.z + b.d / 2 + 80) / CELL); j++) {
+        const k = cellKey(i, j);
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(b);
+      }
+  }
+}
+function buildMap() {
+  buildings.length = houses.length = decor.length = 0;
+  const add = (x, z, w, d, h, th) => buildings.push({ x, z, w, d, h, th });
+  [[-280,280],[280,280],[-280,-280],[280,-280]].forEach(([x,z]) => add(x, z, 140, 140, 260, THEMES.tower));
+  [[0,460,180,70],[0,-460,180,70],[460,0,70,180],[-460,0,70,180]].forEach(([x,z,w,d]) => add(x, z, w, d, 140, THEMES.cover));
+
+  [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([sx, sz]) => {
+    add(sx*950, sz*950, 260, 260, 420, THEMES.city);
+    add(sx*950, sz*1550, 240, 200, 340, THEMES.brick);
+    add(sx*1550, sz*950, 200, 240, 340, THEMES.brick);
+    add(sx*1550, sz*1550, 280, 280, 460, THEMES.city);
+    add(sx*2250, sz*950, 240, 260, 380, THEMES.city);
+    add(sx*950, sz*2250, 260, 240, 380, THEMES.city);
+    add(sx*2250, sz*1650, 220, 220, 320, THEMES.brick);
+    add(sx*1650, sz*2250, 220, 220, 320, THEMES.brick);
+    add(sx*2350, sz*2350, 300, 300, 500, THEMES.tower);
+    add(sx*1250, sz*450, 160, 75, 130, THEMES.cover);
+    add(sx*450, sz*1250, 75, 160, 130, THEMES.cover);
+    add(sx*1950, sz*450, 160, 75, 130, THEMES.cover);
+    add(sx*450, sz*1950, 75, 160, 130, THEMES.cover);
+    add(sx*2750, sz*1300, 180, 180, 280, THEMES.brick);
+    add(sx*1300, sz*2750, 180, 180, 280, THEMES.brick);
+  });
+  [-1600, -2500, 1600, 2500].forEach(p => {
+    add(p, 0, 80, 220, 135, THEMES.cover);
+    add(0, p, 220, 80, 135, THEMES.cover);
+  });
+  buildGrid();
+}
+buildMap();
+
+function hitBld(x, z, m = 40) {
+  if (Math.abs(x) > MAP_LIMIT - m || Math.abs(z) > MAP_LIMIT - m) return true;
+  return (grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) || []).some(b => Math.abs(x - b.x) < b.w * 0.5 + m && Math.abs(z - b.z) < b.d * 0.5 + m);
+}
+
+function safePos(tx, tz) {
+  if (!hitBld(tx, tz, 75)) return { x: tx, z: tz };
+  for (let r = 80; r <= 700; r += 40) {
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+      const nx = tx + Math.cos(a) * r, nz = tz + Math.sin(a) * r;
+      if (!hitBld(nx, nz, 75)) return { x: nx, z: nz };
+    }
+  }
+  return { x: 0, z: 650 };
+}
+
+function hasLOS(x1, z1, x2, z2) {
+  const dx = (x2 - x1) || 1e-6, dz = (z2 - z1) || 1e-6;
+  for (let i = Math.floor(Math.min(x1, x2) / CELL); i <= Math.floor(Math.max(x1, x2) / CELL); i++)
+    for (let j = Math.floor(Math.min(z1, z2) / CELL); j <= Math.floor(Math.max(z1, z2) / CELL); j++)
+      for (const b of grid.get(cellKey(i, j)) || []) {
+        if (b.low) continue;
+        let ax = (b.x - b.w / 2 - x1) / dx, bx = (b.x + b.w / 2 - x1) / dx;
+        let az = (b.z - b.d / 2 - z1) / dz, bz = (b.z + b.d / 2 - z1) / dz;
+        if (ax > bx) [ax, bx] = [bx, ax];
+        if (az > bz) [az, bz] = [bz, az];
+        if (Math.max(ax, az, 0) < Math.min(bx, bz, 1)) return false;
+      }
+  return true;
+}
+
+// ===== 効果音（ファイル不要） =====
+let ac = null, noiseBuf = null;
+function initAudio() {
+  const A = window.AudioContext || window.webkitAudioContext;
+  if (!A) return;
+  if (!ac) {
+    ac = new A();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+}
+window.addEventListener('mousedown', initAudio);
+window.addEventListener('keydown', initAudio);
+let bgmFrame = 0;
+const BGM_LEAD = [76,79,83,88, 86,83,79,83, 76,79,84,88, 86,84,81,84,  74,77,81,86, 84,81,77,81, 75,78,83,87, 90,87,83,87];
+const BGM_BASS = [40, 36, 38, 35];
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+// 毎フレーム呼ぶ。6フレームで16分音符（BPM150）
+function playBgm() {
+  if (bgmFrame % 6 === 0) {
+    const i = bgmFrame / 6, st = i % 16;
+    const lead = hz(BGM_LEAD[i % 32]), bass = hz(BGM_BASS[Math.floor(i / 8) % 4]);
+    tone(lead, lead, 0.09, 0.06, 'square');
+    if (st % 4 === 0) tone(150, 40, 0.14, 0.32, 'sine');                 // キック
+    if (st % 4 === 2) tone(bass * 2, bass * 2, 0.14, 0.14, 'sawtooth'); // 裏打ちベース
+    if (st % 8 === 4) noise(0.11, 0.14, 5000);                          // スネア
+    if (st % 2 === 1) tone(9000, 7000, 0.02, 0.02, 'square');           // ハイハット
+  }
+  bgmFrame++;
+}
+function tone(f1, f2, dur, vol, type = 'square', delay = 0) {
+  if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+}
+function noise(dur, vol, freq) {
+  if (!ac) return;
+  const t = ac.currentTime, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t); src.stop(t + dur);
+}
+function shotSound(i) {
+  if (i === 3) { noise(0.08, 0.2, 3000); tone(260, 80, 0.07, 0.12); return; }
+  if (i === 0) { noise(0.1, 0.25, 2500); tone(180, 50, 0.08, 0.15); }
+  else if (i === 1) { noise(0.45, 0.4, 1400); tone(120, 30, 0.35, 0.3, 'sawtooth'); }
+  else { noise(0.28, 0.45, 1800); tone(100, 35, 0.2, 0.25); }
+}
+function killSound(n) {
+  const base = 500 + Math.min(n, 6) * 90;
+  tone(base, base, 0.09, 0.14);
+  tone(base * 1.25, base * 1.25, 0.09, 0.14, 'square', 0.07);
+  tone(base * 1.5, base * 1.5, 0.2, 0.14, 'square', 0.14);
+}
+
+// ===== 手応えの演出 =====
+let shake = 0, hitMark = 0, hitHead = false, streak = 0, streakT = 0, banner = '', bannerT = 0;
+const popups = [], rings = [];
+let score = 0, shownScore = 0, feverT = 0, freeze = 0;
+let started = false, dopaMode = true, brMode = false, drop = 0, shield = 0;
+let owned = [true, true, true, false];
+let safeT = 0; // 着地直後の無敵時間
+const SAFE_FRAMES = 900;
+const maxAmmoOf = i => (brMode && (i === 1 || i === 2) ? 1 : WEAPONS[i].maxAmmo);
+// バトロワのショットガン：近距離100 → 遠距離30
+const shotgunDamage = d => Math.round(100 - 70 * Math.max(0, Math.min(1, (d - 250) / 550)));
+let VIEW = 9500, HOUSE_LOD = 2600, DETAIL = 1900, liteMode = false;
+const DROP_HEIGHT = 900, BR_ENEMIES = 99;
+
+// 持っている武器だけボタンを明るくする
+function updateLoadout() {
+  [0, 1, 2, 3].forEach(i => {
+    const el = document.getElementById(`w-${i}`);
+    el.style.opacity = owned[i] ? 1 : 0.3;
+    el.classList.toggle('active', i === currentWep);
+  });
+  document.getElementById('w-3').style.display = brMode ? '' : 'none';
+  document.getElementById('shield-box').style.display = brMode ? '' : 'none';
+}
+
+const HOUSE_W = 580, HOUSE_D = 500, WALL_H = 175, ROOF_H = 130;
+const WALL_COLORS = ['#e3d1ab', '#a9c6d6', '#d99a91', '#b4cda0', '#e6e2da', '#c9b2d6'];
+const ROOF_COLORS = ['#9c3f32', '#3f5873', '#5b4636', '#3f6b4a'];
+
+// 壁は短く区切る（描く順番がくずれないように）
+function addWall(x, z, len, alongX, color, house) {
+  const n = Math.ceil(len / 105), step = len / n;
+  for (let i = 0; i < n; i++) {
+    const o = -len / 2 + step * (i + 0.5);
+    buildings.push({ x: alongX ? x + o : x, z: alongX ? z : z + o, w: alongX ? step : 20, d: alongX ? 20 : step, h: WALL_H, th: THEMES.cover, kind: 'wall', color, house, win: n < 3 || i % 2 === 1 });
+  }
+}
+
+function addHouse(x, z, color, roof) {
+  const hw = HOUSE_W / 2, hd = HOUSE_D / 2, door = 190, side = (HOUSE_W - door) / 2;
+  const house = { x, z, roof, color };
+  houses.push(house);
+  [-1, 1].forEach(d => { // 前と後ろに出入口
+    [-1, 1].forEach(e => {
+      addWall(x + e * (door / 2 + side / 2), z + d * hd, side, true, color, house);
+      decor.push({ x: x + e * (door / 2 + 6), z: z + d * (hd + 6), w: 14, d: 20, y: 0, h: 140, color: '#6b4a2b' }); // 玄関の柱
+    });
+    decor.push({ x, z: z + d * hd, w: door, d: 20, y: 140, h: WALL_H - 140, color });
+    decor.push({ x, z: z + d * (hd + 40), w: door + 40, d: 60, y: 0, h: 5, color: '#9d9a93' }); // 玄関の段
+    addWall(x + d * hw, z, HOUSE_D, false, color, house);
+  });
+  // 家具
+  const item = (ox, oz, w, d, h, c, top) => buildings.push({ x: x + ox, z: z + oz, w, d, h, th: THEMES.cover, kind: 'box', color: c, top, low: true });
+  item(-205, -150, 100, 70, 45, '#8d5a34', '#c08a5a'); // 机
+  item(-205, -85, 40, 30, 30, '#6b4a2b', '#8d5a34');   // 椅子
+  item(225, 40, 70, 160, 40, '#2f6f8f', '#4a93b5');    // ソファ
+  item(248, 40, 24, 160, 80, '#285f7a', '#4a93b5');    // 背もたれ
+  item(-220, 150, 60, 110, 30, '#7a5232', '#e8e4dc');  // ベッド
+  item(-220, 195, 56, 30, 44, '#e8e4dc', '#ffffff');   // 枕
+  item(215, -190, 70, 50, 120, '#6b4a2b', '#8d6440');  // 棚
+  item(215, 210, 90, 30, 70, '#1c1f24', '#3a3f47');    // テレビ
+}
+
+// 三角屋根とえんとつ
+function drawRoof(h, fov, cx, cy) {
+  const far = Math.hypot(h.x - player.x, h.z - player.z) > HOUSE_LOD;
+  if (far) drawBox(h.x, 0, h.z, HOUSE_W, WALL_H, HOUSE_D, 0, { f: h.color, s: h.color, t: h.color, st: '#5a4a3a' }, fov, cx, cy);
+  const hw = HOUSE_W / 2 + 35, hd = HOUSE_D / 2 + 35, y = WALL_H, top = WALL_H + ROOF_H;
+  const x0 = h.x - hw, x1 = h.x + hw, z0 = h.z - hd, z1 = h.z + hd;
+  const poly = (pts, c) => fillPoly3D(pts, c, fov, cx, cy, 'rgba(0,0,0,0.45)');
+  const gable = (x, sign) => { if ((player.x - x) * sign > 0) poly([[x - sign * 35, y, z0 + 35], [x - sign * 35, y, z1 - 35], [x - sign * 35, top - 18, h.z]], '#cdbb98'); };
+  gable(x0, -1); gable(x1, 1);
+  const k = ROOF_H / hd;
+  [[z0, -1], [z1, 1]].forEach(([ez, sign]) => {
+    if (player.eyeY <= y + (ez - player.z) * sign * k) return; // 裏側は描かない
+    poly([[x0, y, ez], [x1, y, ez], [x1, top, h.z], [x0, top, h.z]], h.roof);
+    for (let t = 0.2; !far && t < 1; t += 0.2) { // 瓦の段
+      const yy = y + ROOF_H * t, zz = ez + (h.z - ez) * t;
+      fillPoly3D([[x0, yy, zz], [x1, yy, zz], [x1, yy + 4, zz - sign * 7], [x0, yy + 4, zz - sign * 7]], 'rgba(0,0,0,0.22)', fov, cx, cy);
+    }
+    if (sign > 0 || player.z < h.z) drawBox(h.x + 150, y + ROOF_H * 0.45, h.z + sign * 100, 44, 95, 44, 0, { f: '#a5563f', s: '#854130', t: '#333' }, fov, cx, cy);
+  });
+}
+
+function buildBattleMap() {
+  MAP_LIMIT = 8400;
+  buildings.length = houses.length = decor.length = 0;
+  // 街（右側）：入れる家とビル
+  [850, 1950, 3050, 4150, 5250].forEach((x, i) => [-4550, -3250, -1950, -650, 650, 1950, 3250, 4550].forEach((z, j) =>
+    addHouse(x, z, WALL_COLORS[(i + j * 2) % 6], ROOF_COLORS[(i * 3 + j) % 4])));
+  // ビル街（街の奥）：高層ビル
+  [6300, 7100, 7900].forEach((x, c) => [-6500, -5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200, 6500].forEach((z, i) => {
+    const th = [THEMES.city, THEMES.tower, THEMES.brick][(i + c) % 3];
+    buildings.push({ x, z: z + (c % 2) * 300, w: 320, d: 320, h: 480 + ((i * 5 + c * 3) % 7) * 110, th });
+  }));
+  // 街の北と南にもビル
+  [850, 1950, 3050, 4150, 5250].forEach((x, i) => [-6300, 6300].forEach((z, j) =>
+    buildings.push({ x, z, w: 360, d: 300, h: 380 + ((i + j * 2) % 4) * 120, th: (i + j) % 2 ? THEMES.city : THEMES.tower })));
+  // 荒野（左側）：岩・枯れ木・サボテン
+  const scatter = (n, kind, w, h) => {
+    for (let i = 0; i < n; i++) {
+      const k = 0.7 + Math.random() * 0.8, x = -350 - Math.random() * 6200, z = (Math.random() - 0.5) * 13000;
+      buildings.push({ x, z, w: w * k, d: w * k, h: h * k, th: THEMES.cover, kind, low: kind !== 'rock' });
+    }
+  };
+  scatter(120, 'rock', 170, 140);
+  scatter(75, 'tree', 36, 200);
+  scatter(65, 'cactus', 30, 150);
+  buildGrid();
+}
+
+// 地面（荒野の砂、街の道路、家の床）
+function drawGround(fov, cx, hz) {
+  const L = MAP_LIMIT;
+  const flat = (x0, x1, z0, z1, color) => {
+    for (let z = z0; z < z1; z += 2500) // 分けて描く
+      fillPoly3D([[x0, 0, z], [x1, 0, z], [x1, 0, Math.min(z1, z + 2500)], [x0, 0, Math.min(z1, z + 2500)]], color, fov, cx, hz);
+  };
+  flat(-L, 0, -L, L, '#d2a85f');
+  flat(0, L, -L, L, '#8d9296');
+  [1400, 2500, 3600, 4700, 5800, 6700, 7500].forEach(x => flat(x - 110, x + 110, -L, L, '#43474b'));
+  [-5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200].forEach(z => flat(150, L, z - 100, z + 100, '#43474b'));
+  houses.forEach(h => {
+    if (Math.hypot(h.x - player.x, h.z - player.z) < 2500) flat(h.x - HOUSE_W / 2, h.x + HOUSE_W / 2, h.z - HOUSE_D / 2, h.z + HOUSE_D / 2, '#a9774a');
+    if (Math.hypot(h.x - player.x, h.z - player.z) < (liteMode ? 0 : 900)) {
+      for (let x = -HOUSE_W / 2 + 45; x < HOUSE_W / 2; x += 45) flat(h.x + x, h.x + x + 3, h.z - HOUSE_D / 2, h.z + HOUSE_D / 2, '#8a5f39');
+      flat(h.x - 110, h.x + 110, h.z - 90, h.z + 90, '#8c2f39');
+      flat(h.x - 90, h.x + 90, h.z - 70, h.z + 70, '#c9a25c');
+    }
+  });
+}
+
+function drawCeiling(h, fov, cx, hz) {
+  fillPoly3D([[h.x - HOUSE_W / 2, WALL_H, h.z - HOUSE_D / 2], [h.x + HOUSE_W / 2, WALL_H, h.z - HOUSE_D / 2], [h.x + HOUSE_W / 2, WALL_H, h.z + HOUSE_D / 2], [h.x - HOUSE_W / 2, WALL_H, h.z + HOUSE_D / 2]],
+    '#8a6a4c', fov, cx, hz, '#3a2a20');
+}
+
+function drawScenery(b, fov, cx, cy) {
+  const box = (ox, y, w, h, d, f, side, t, yaw = 0) => drawBox(b.x + ox, y, b.z, w, h, d, yaw, { f, s: side, t, st: 'rgba(0,0,0,0.35)' }, fov, cx, cy);
+  if (b.kind === 'rock') {
+    box(0, 0, b.w, b.h * 0.6, b.d, '#9b7b5b', '#7d6248', '#b59470');
+    box(-b.w * 0.08, b.h * 0.6, b.w * 0.62, b.h * 0.4, b.d * 0.62, '#a98866', '#8a6d50', '#c2a27c', 0.5);
+  } else if (b.kind === 'tree') {
+    box(0, 0, b.w * 0.6, b.h, b.d * 0.6, '#6d4c33', '#553a27', '#8a6342');
+    box(b.w * 0.9, b.h * 0.55, b.w * 1.6, b.w * 0.3, b.w * 0.3, '#6d4c33', '#553a27', '#8a6342');
+    box(-b.w * 0.8, b.h * 0.72, b.w * 1.4, b.w * 0.3, b.w * 0.3, '#6d4c33', '#553a27', '#8a6342');
+  } else if (b.kind === 'cactus') {
+    const c = ['#3f8f4a', '#2f6f38', '#56a860'];
+    box(0, 0, b.w, b.h, b.d, ...c);
+    [[-1, 0.4], [1, 0.55]].forEach(([d, y]) => {
+      box(d * b.w, b.h * y, b.w, b.w * 0.55, b.w * 0.6, ...c);
+      box(d * b.w * 1.3, b.h * y, b.w * 0.6, b.h * 0.35, b.w * 0.6, ...c);
+    });
+  } else if (b.kind === 'box') {
+    box(0, 0, b.w, b.h, b.d, b.color, '#4e3523', b.top);
+  } else { // 家の壁
+    const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2;
+    const alongX = b.w > b.d;
+    const far = Math.hypot(b.x - player.x, b.z - player.z) > DETAIL - 200;
+    const face = (ax, az, bx, bz, shade, nx, nz) => {
+      const q = (u0, u1, y0, y1, color) => {
+        const p = u => [ax + (bx - ax) * u, az + (bz - az) * u], a = p(u0), c = p(u1);
+        fillPoly3D([[a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]]], color, fov, cx, cy);
+      };
+      const outside = (b.x - b.house.x) * nx + (b.z - b.house.z) * nz > 0;
+      q(0, 1, 0, b.h, outside ? b.color : '#f0e6d2');
+      if (shade) q(0, 1, 0, b.h, 'rgba(0,0,0,0.16)');
+      if (far) { q(0, 1, b.h - 10, b.h, '#6b4a2b'); return; }
+      if (outside) {
+        for (let y = 40; y < b.h - 10; y += 22) q(0, 1, y, y + 2, 'rgba(0,0,0,0.14)'); // 板の継ぎ目
+        q(0, 1, 0, 26, '#8a8178'); q(0.48, 0.5, 0, 26, '#6d655d');                  // 石の土台
+      } else {
+        q(0, 1, 0, 55, '#a9774a'); q(0, 1, 55, 61, '#6b4a2b');                        // 腰板
+      }
+      q(0, 1, b.h - 9, b.h, '#6b4a2b');
+      if (b.win && Math.max(b.w, b.d) > 60) {
+        if (outside) { q(0.03, 0.15, 62, 128, '#5b7a52'); q(0.85, 0.97, 62, 128, '#5b7a52'); } // 雨戸
+        q(0.17, 0.83, 62, 128, '#fdfaf3'); q(0.23, 0.77, 68, 122, outside ? '#3f6f94' : '#a9dcff');
+        q(0.3, 0.42, 96, 120, 'rgba(255,255,255,0.35)');
+        q(0.485, 0.515, 68, 122, '#fdfaf3'); q(0.23, 0.77, 93, 97, '#fdfaf3');
+        q(0.12, 0.88, 54, 62, '#6b4a2b');
+        if (outside) [0.22, 0.4, 0.58, 0.74].forEach((u, i) => q(u, u + 0.08, 62, 72, i % 2 ? '#ff6b81' : '#f9ca24')); // 花
+      }
+    };
+    // 長い面は見えている側だけ、端の面は細く描く
+    if (player.z < z0) face(x0, z0, x1, z0, !alongX, 0, -1);
+    if (player.z > z1) face(x1, z1, x0, z1, !alongX, 0, 1);
+    if (player.x < x0) face(x0, z1, x0, z0, alongX, -1, 0);
+    if (player.x > x1) face(x1, z0, x1, z1, alongX, 1, 0);
+  }
+}
+
+function drawChest(ch, fov, cx, cy) {
+  const { x, z } = ch, open = ch.opened, W = 36, D = 23, H = 32, LINE = '#2e1a0a';
+  const P = (pts, color, line) => fillPoly3D(pts.map(([a, b, c]) => [x + a, b, z + c]), color, fov, cx, cy, line);
+  const ex = player.x - x, ey = player.eyeY, ez = player.z - z;
+  if (!open) { // 足元の光
+    const glow = [];
+    for (let i = 0; i < 16; i++) glow.push([Math.cos(i / 8 * Math.PI) * 56, 1, Math.sin(i / 8 * Math.PI) * 42]);
+    P(glow, `rgba(255,220,80,${0.28 + 0.1 * Math.sin(performance.now() / 300)})`);
+  }
+
+  // 前と後ろの面（金の縁と帯を模様として描く）
+  const frontBack = sz => {
+    const r = (a0, a1, y0, y1, c, line) => P([[a0, y0, sz * D], [a1, y0, sz * D], [a1, y1, sz * D], [a0, y1, sz * D]], c, line);
+    r(-W, W, 0, H, '#9a5b2a', LINE);
+    [11, 22].forEach(y => r(-W, W, y, y + 1.2, '#6d3d19'));
+    r(-W, W, 0, 5, '#e8b83a'); r(-W, W, H - 4, H, '#e8b83a');
+    [-27, 21].forEach(a => r(a, a + 6, 0, H, '#f6c945', '#8a6410'));
+  };
+  const sideFace = sx => {
+    const r = (c0, c1, y0, y1, c, line) => P([[sx * W, y0, c0], [sx * W, y0, c1], [sx * W, y1, c1], [sx * W, y1, c0]], c, line);
+    r(-D, D, 0, H, '#77451f', LINE);
+    r(-D, D, 0, 5, '#c5982b'); r(-D, D, H - 4, H, '#c5982b');
+    r(-D, -D + 4, 0, H, '#c5982b'); r(D - 4, D, 0, H, '#c5982b');
+  };
+  if (ez < -D) frontBack(-1);
+  if (ez > D) frontBack(1);
+  if (ex < -W) sideFace(-1);
+  if (ex > W) sideFace(1);
+
+  if (open) {
+    P([[-W, H, -D], [W, H, -D], [W, H, D], [-W, H, D]], '#e8b83a', LINE);
+    P([[-W + 5, H, -D + 5], [W - 5, H, -D + 5], [W - 5, H, D - 5], [-W + 5, H, D - 5]], '#1c0f05');
+    // 後ろに開いたふた
+    P([[-W, H, D], [W, H, D], [W, H + 40, D + 16], [-W, H + 40, D + 16]], '#6d3d19', LINE);
+    [-27, 21].forEach(a => P([[a, H, D], [a + 6, H, D], [a + 6, H + 40, D + 16], [a, H + 40, D + 16]], '#e8b83a'));
+    return;
+  }
+
+  // かまぼこ型のふた： [奥行き, 高さ]
+  const arc = [[-D, H], [-20, H + 11], [-10, H + 18], [0, H + 20], [10, H + 18], [20, H + 11], [D, H]];
+  const shades = ['#8a4f22', '#a4632e', '#b8763a', '#b8763a', '#a4632e', '#8a4f22'];
+  for (let i = 0; i < 6; i++) {
+    const [c0, y0] = arc[i], [c1, y1] = arc[i + 1];
+    const nz = -(y1 - y0), ny = c1 - c0; // 面の向き（外側）
+    if ((ez - (c0 + c1) / 2) * nz + (ey - (y0 + y1) / 2) * ny <= 0) continue;
+    const strip = (a0, a1, c, line) => P([[a0, y0, c0], [a1, y0, c0], [a1, y1, c1], [a0, y1, c1]], c, line);
+    strip(-W, W, shades[i]);
+    strip(-27, -21, '#f6c945'); strip(21, 27, '#f6c945');
+  }
+  [-1, 1].forEach(sx => { // ふたの横
+    if (ex * sx > W) P(arc.map(([c, y]) => [sx * W, y, c]), '#77451f', '#c5982b');
+  });
+
+  // 正面の錠前
+  const front = ez < 0 ? -1 : 1;
+  if (Math.abs(ez) > D) {
+    const lock = (a, y0, y1, c, line) => P([[-a, y0, front * (D + 1)], [a, y0, front * (D + 1)], [a, y1, front * (D + 1)], [-a, y1, front * (D + 1)]], c, line);
+    lock(7, H - 11, H + 4, '#ffe58a', '#8a6410');
+    lock(1.8, H - 8, H - 1, LINE);
+  }
+  // キラキラ
+  const p = toCam(x + 24, H + 30 + Math.sin(performance.now() / 250 + x) * 5, z);
+  if (p.rz > 30) {
+    const q = proj(p.rx, p.ry, p.rz, fov, cx, cy), k = (5 + 2 * Math.sin(performance.now() / 180 + z)) * q.sc;
+    ctx.fillStyle = '#fff'; ctx.beginPath();
+    [[0, -k], [k / 4, -k / 4], [k, 0], [k / 4, k / 4], [0, k], [-k / 4, k / 4], [-k, 0], [-k / 4, -k / 4]].forEach(([a, b], i) => i ? ctx.lineTo(q.x + a, q.y + b) : ctx.moveTo(q.x + a, q.y + b));
+    ctx.fill();
+  }
+}
+
+const isCod = () => started && !dopaMode && !brMode && !teamMode;
+let sprint = false, regenT = 0, prevHp = 100, uavT = 0, strikeT = 0, codStreak = 0, striking = false;
+const feed = [];
+function resetCod() { sprint = striking = false; regenT = uavT = strikeT = codStreak = 0; prevHp = 100; feed.length = 0; }
+
+function codKill() {
+  feed.push({ txt: striking ? 'あなた 💥 敵兵' : `あなた ▸ [${WEAPONS[currentWep].name}] ▸ 敵兵`, life: 300 });
+  if (feed.length > 5) feed.shift();
+  if (striking) return;
+  codStreak++;
+  if (codStreak === 3) { uavT = 900; showHit('📡 偵察機：15秒間 敵の位置を表示', '#8fe38f'); }
+  if (codStreak === 5) { strikeT = 90; codStreak = 0; showHit('✈ 空爆要請！正面を爆撃する', '#ffb347'); }
+}
+
+function codUpdate() {
+  if (hp < prevHp) regenT = 240; // 4秒ダメージを受けなければ自動回復
+  else if (regenT > 0) regenT--;
+  else if (hp < 100) { hp = Math.min(100, hp + 1); updateUI(); }
+  prevHp = hp;
+  if (uavT > 0) uavT--;
+  if (strikeT > 0 && --strikeT === 0) {
+    const px = player.x + Math.sin(player.angle) * 650, pz = player.z + Math.cos(player.angle) * 650;
+    striking = true;
+    enemies.filter(e => Math.hypot(e.x - px, e.z - pz) < 650).slice(0, 8).forEach(e => killEnemy(e, true));
+    striking = false;
+    shake = 40; noise(1.2, 0.6, 700); tone(90, 25, 0.9, 0.4, 'sine');
+    const f = document.getElementById('flash-overlay');
+    f.style.opacity = '0.55'; setTimeout(() => f.style.opacity = '0', 120);
+  }
+}
+
+// 手と銃（腰撃ちと覗き込み）
+function drawViewModel(cx, cy) {
+  const W = canvas.width, H = canvas.height, u = Math.min(W, H * 1.6) / 1000, t = performance.now();
+  const moving = move.up || move.down || move.left || move.right;
+  const swayX = moving ? Math.sin(t / (sprint ? 90 : 140)) * 10 * u : 0, swayY = (moving ? Math.abs(Math.cos(t / (sprint ? 90 : 140))) * 8 : Math.sin(t / 600) * 2) * u;
+  const ads = isZoomed, sg = currentWep === 2, sr = currentWep === 1;
+  const poly = (c, pts) => { shape(c, pts); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5; ctx.stroke(); };
+  ctx.save();
+  if (ads) {
+    ctx.translate(cx, cy + recoil * 0.5);
+    ctx.scale(u, u);
+    poly('#1a1d20', [[-55, 62], [55, 62], [92, 420], [-92, 420]]);           // 本体の上面
+    poly('#2b3035', [[-22, 62], [22, 62], [30, 420], [-30, 420]]);           // レール
+    for (let y = 90; y < 400; y += 34) box2(-26, y, 52, 9, '#0d0f11');
+    ctx.strokeStyle = '#121416'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke(); // 照準器の枠
+    ctx.strokeStyle = '#4a5056'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 77, 0, Math.PI * 2); ctx.stroke();
+    oval(0, 0, 9, 9, 'rgba(255,40,30,0.3)'); oval(0, 0, 3.5, 3.5, '#ff2a1a');
+    oval(-95, 340, 45, 60, '#2c2b24'); oval(90, 370, 45, 60, '#2c2b24');
+  } else {
+    ctx.translate(W + swayX, H + swayY + recoil * 1.6);
+    ctx.scale(u, u);
+    if (sprint && moving) { ctx.rotate(-0.35); ctx.translate(-40, 120); }
+    part(-30, 70, 130, -215, -90, 66, '#4a5232', true);                       // 右腕
+    poly('#22262a', [[-175, -40], [-70, 40], [-120, 110], [-200, 20]]);      // ストック
+    poly('#2f353b', [[-330, -175], [-305, -205], [-150, -90], [-185, -35]]); // 本体
+    poly('#1b1e22', [[-305, -205], [-283, -208], [-130, -95], [-150, -90]]); // 上面
+    poly('#14171a', [[-262, -110], [-222, -80], [-255, -5], [-300, -30]]);   // 弾倉
+    poly(sg ? '#6b4527' : '#3b424a', [[-405, -235], [-388, -258], [-305, -205], [-330, -175]]); // ハンドガード
+    part(-395, -248, sg ? 24 : 16, sr ? -505 : -455, sr ? -322 : -290, sg ? 20 : 10, '#111315', false); // 銃身
+    poly('#0f1113', [[-275, -225], [-258, -250], [-205, -212], [-218, -186]]); // 照準器
+    if (sr) part(-290, -240, 34, -190, -170, 30, '#0d0f11', true);
+    oval(-258, -238, 7, 7, '#5fd7ff');
+    oval(-188, -55, 42, 36, '#2c2b24');                                      // 右手
+    part(-640, 70, 120, -385, -175, 56, '#4a5232', true);                    // 左腕
+    oval(-365, -195, 40, 32, '#2c2b24');                                     // 左手
+    if (muzzle > 0) { const mx = sr ? -512 : -462, my = sr ? -327 : -295; oval(mx, my, 52, 52, 'rgba(255,190,40,0.85)'); oval(mx, my, 24, 24, '#fff'); }
+  }
+  ctx.restore();
+}
+
+function drawCodHud(cx) {
+  const W = canvas.width, H = canvas.height;
+  const v = ctx.createRadialGradient(cx, H / 2, H * 0.35, cx, H / 2, Math.max(W, H) * 0.72);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.5)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.font = 'bold 15px sans-serif';
+  const deg = ((player.angle * 180 / Math.PI) % 360 + 360) % 360; // コンパス
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(cx - 170, 18, 340, 26);
+  const NAMES = { 0: '北', 45: '北東', 90: '東', 135: '南東', 180: '南', 225: '南西', 270: '西', 315: '北西' };
+  for (let a = 0; a < 360; a += 15) {
+    const d = ((a - deg + 540) % 360) - 180;
+    if (Math.abs(d) < 65) { ctx.fillStyle = a % 90 ? '#ccc' : '#ffd32a'; ctx.fillText(NAMES[a] || '|', cx + d * 2.5, 36); }
+  }
+  ctx.fillStyle = '#fff'; ctx.fillRect(cx - 1, 44, 2, 7);
+  ctx.textAlign = 'left';
+  for (let i = feed.length - 1; i >= 0; i--) { // キルログ
+    const f = feed[i];
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(12, H - 260 + i * 24, 250, 21);
+    ctx.fillStyle = '#fff'; ctx.fillText(f.txt, 18, H - 245 + i * 24);
+    if (--f.life <= 0) feed.splice(i, 1);
+  }
+  ctx.textAlign = 'right'; ctx.fillStyle = '#8fe38f';
+  ctx.fillText(uavT > 0 ? `📡 偵察機 ${Math.ceil(uavT / 60)}秒` : `連続キル ${codStreak}（3:偵察機 5:空爆）`, W - 18, 260);
+  ctx.restore();
+}
+
+// ===== チーム戦（大きな建物の中） =====
+let teamMode = false, teamDead = [];
+const teamScore = { blue: 0, red: 0 }, TEAM_TIME = 180 * 60, TEAM_SIZE = 5, RED_HP = 140;
+let teamT = TEAM_TIME, respawnT = 0;
+const RESPAWN_FRAMES = 180;
+// チーム戦でやられたとき（試合は止めない）
+function downPlayer() {
+  respawnT = RESPAWN_FRAMES; isMouseDown = isZoomed = false; isReloading = false; reloadT = 0;
+  healCast = 0; healCastEl.style.display = 'none';
+  tone(300, 60, 0.6, 0.25, 'sawtooth');
+}
+function respawnPlayer() {
+  hp = 100; player.x = 0; player.z = -1150; player.angle = player.pitch = 0;
+  WEAPONS.forEach((w, i) => mags[i] = w.maxAmmo); ammo = mags[currentWep];
+  safeT = 120; updateUI(); showHit('復活！', '#4fc3f7');
+}
+const TX = 1100, TZ = 1300, NAV = 100, NX = TX * 2 / NAV, NZ = TZ * 2 / NAV;
+let blocked = [];
+
+function teamWall(x0, x1, z0, z1, h, color, low) { // 短く区切って置く
+  const alongX = x1 - x0 > z1 - z0, len = alongX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.ceil(len / 110));
+  for (let i = 0; i < n; i++) {
+    const a = i / n, b = (i + 1) / n;
+    const X0 = alongX ? x0 + len * a : x0, X1 = alongX ? x0 + len * b : x1, Z0 = alongX ? z0 : z0 + len * a, Z1 = alongX ? z1 : z0 + len * b;
+    buildings.push({ x: (X0 + X1) / 2, z: (Z0 + Z1) / 2, w: X1 - X0, d: Z1 - Z0, h, th: THEMES.cover, kind: 'team', color, low });
+  }
+}
+
+function buildTeamMap() {
+  MAP_LIMIT = 1400;
+  buildings.length = houses.length = decor.length = 0;
+  teamWall(-TX - 10, TX + 10, -TZ - 10, -TZ + 10, 260, '#3f6fc4');
+  teamWall(-TX - 10, TX + 10, TZ - 10, TZ + 10, 260, '#c4464f');
+  [-TX, TX].forEach(x => teamWall(x - 10, x + 10, -TZ, TZ, 260, '#b9b2a4'));
+  [-550, 550].forEach(z => [[-1100, -810], [-590, -110], [110, 590], [810, 1100]].forEach(([a, b]) => teamWall(a, b, z - 10, z + 10, 230, '#d8cfbd')));
+  [-450, 450].forEach(x => [[-300, -100], [100, 300]].forEach(([a, b]) => teamWall(x - 10, x + 10, a, b, 230, '#c9bfa9')));
+  [-800, 800].forEach(x => teamWall(x - 50, x + 50, -50, 50, 260, '#8d8f94'));
+  [[0, 0, 170], [-250, -250, 90], [250, 250, 90], [250, -250, 90], [-250, 250, 90], [-800, -300, 100], [800, 300, 100], [800, -300, 100], [-800, 300, 100], [-300, -850, 110], [300, 850, 110], [300, -850, 110], [-300, 850, 110]]
+    .forEach(([x, z, k]) => teamWall(x - k / 2, x + k / 2, z - k / 2, z + k / 2, 75, '#a77b45', true));
+  buildGrid();
+  blocked = [];
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) blocked[i * NZ + j] = hitBld(-TX + NAV * (i + 0.5), -TZ + NAV * (j + 0.5), 30);
+}
+
+const navCell = (x, z) => Math.max(0, Math.min(NX - 1, Math.floor((x + TX) / NAV))) * NZ + Math.max(0, Math.min(NZ - 1, Math.floor((z + TZ) / NAV)));
+// 目的地までの道を調べて、次に向かうマスを返す
+function nextStep(x, z, gx, gz) {
+  const start = navCell(x, z), goal = navCell(gx, gz), from = new Map([[goal, goal]]), queue = [goal];
+  for (let q = 0; q < queue.length && !from.has(start); q++) {
+    const k = queue[q], i = Math.floor(k / NZ), j = k % NZ;
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => {
+      const I = i + a, J = j + b, n = I * NZ + J;
+      if (I < 0 || J < 0 || I >= NX || J >= NZ || from.has(n) || (blocked[n] && n !== start)) return;
+      from.set(n, k); queue.push(n);
+    });
+  }
+  const n = from.has(start) ? from.get(start) : goal;
+  return [-TX + NAV * (Math.floor(n / NZ) + 0.5), -TZ + NAV * (n % NZ + 0.5)];
+}
+
+function spawnBot(team) {
+  const e = makeEnemy((Math.random() - 0.5) * 1600, (team === 'blue' ? -1 : 1) * (1060 + Math.random() * 160));
+  e.team = team; e.facing = e.moveAng = team === 'blue' ? 0 : Math.PI;
+  e.safe = 90; e.pathT = 0; e.goal = null;
+  if (team === 'red') e.hp = e.maxHp = RED_HP;
+  enemies.push(e);
+}
+
+function setupTeam() {
+  buildTeamMap();
+  enemies.length = chests.length = items.length = 0;
+  teamDead = []; teamScore.blue = teamScore.red = 0; teamT = TEAM_TIME; respawnT = 0;
+  for (let i = 0; i < TEAM_SIZE - 1; i++) spawnBot('blue');
+  for (let i = 0; i < TEAM_SIZE; i++) spawnBot('red');
+  stormRadius = 99999;
+  player.x = 0; player.z = -1150; player.angle = 0; safeT = 120;
+}
+
+// 点を入れる（試合が終わっていたら true）
+function addTeamPoint(team) {
+  if (gameOver) return true;
+  teamScore[team]++;
+  return false;
+}
+
+function endTeamMatch() {
+  gameOver = true;
+  const { blue, red } = teamScore;
+  if (blue > red) addXp(XP_WIN);
+  const title = blue > red ? '🎉 青チームの勝利！' : blue < red ? '赤チームの勝利…' : '引き分け！';
+  setTimeout(() => { document.exitPointerLock?.(); alert(`⏱ タイムアップ！\n${title}\n青 ${blue} - ${red} 赤 / あなたのキル: ${kills}`); initGame(); }, 100);
+}
+
+function teamAI(en) {
+  if (en.safe > 0) en.safe--;
+  if (en.blind > 0) { en.blind--; return; }
+  const me = { x: player.x, z: player.z, isPlayer: true };
+  const foes = en.team === 'red' ? enemies.filter(e => e.team === 'blue') : enemies.filter(e => e.team === 'red');
+  if (en.team === 'red' && safeT <= 0 && respawnT <= 0 && !gameOver) foes.push(me);
+  let target = null, best = Infinity, seen = false;
+  for (const f of foes) {
+    const d = Math.hypot(f.x - en.x, f.z - en.z), v = d < 1100 && hasLOS(en.x, en.z, f.x, f.z);
+    if ((v && !seen) || (v === seen && d < best)) { target = f; best = d; seen = v; }
+  }
+  if (!target) return;
+  const move1 = (vx, vz) => { if (!hitBld(en.x + vx, en.z, 28)) en.x += vx; else en.strafe *= -1; if (!hitBld(en.x, en.z + vz, 28)) en.z += vz; else en.strafe *= -1; };
+  const ang = Math.atan2(target.x - en.x, target.z - en.z);
+  if (!seen) {
+    if (--en.pathT <= 0 || !en.goal || Math.hypot(en.goal[0] - en.x, en.goal[1] - en.z) < 25) { en.goal = nextStep(en.x, en.z, target.x, target.z); en.pathT = 20; }
+    const a = Math.atan2(en.goal[0] - en.x, en.goal[1] - en.z);
+    const v = en.team === 'red' ? 4.2 : 3.2;
+    en.facing = a; move1(Math.sin(a) * v, Math.cos(a) * v);
+    return;
+  }
+  en.facing = ang;
+  if (--en.aiT <= 0) { en.aiT = 30 + Math.random() * 40; en.strafe *= Math.random() < 0.5 ? -1 : 1; }
+  const f = best > 450 ? 2 : best < 200 ? -1.5 : 0, side = (en.team === 'red' ? 3.8 : 2.2) * en.strafe;
+  move1(Math.sin(ang) * f + Math.cos(ang) * side, Math.cos(ang) * f - Math.sin(ang) * side);
+  if (--en.shootT > 0 || smokeTimer > 0 || gameOver) return;
+  const red = en.team === 'red';
+  en.shootT = red ? 18 + Math.random() * 18 : 35 + Math.random() * 30; en.muzzle = 8;
+  const hit = Math.random() < (red ? Math.max(0.45, 0.9 - best / 2800) : Math.max(0.3, 0.75 - best / 2500));
+  if (en.vis && hasLOS(player.x, player.z, en.x, en.z)) {
+    const to = target.isPlayer ? [canvas.width / 2 + (Math.random() - 0.5) * (hit ? 90 : 600), canvas.height / 2 + (Math.random() - 0.5) * 120] : target.vis ? [target.sx, (target.ty + target.by) / 2] : null;
+    if (to) tracers.push({ x1: en.gx || en.sx, y1: en.gy || en.ty, x2: to[0], y2: to[1], col: en.team === 'red' ? '#ff4655' : '#4fc3f7', life: 7 });
+  }
+  if (!hit) return;
+  if (target.isPlayer) {
+    if (hurtT > 0 || respawnT > 0) return;
+    hp -= 15; hurtT = 14; dmgFlash = 0.45; updateUI();
+    if (hp <= 0) { hp = 0; updateUI(); addTeamPoint('red'); downPlayer(); }
+  } else if (!(target.safe > 0)) {
+    target.hp -= red ? 27 : 20;
+    if (target.hp <= 0) killEnemy(target, false);
+  }
+}
+
+function drawTeamWall(b, fov, cx, cy) {
+  const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, h = b.h;
+  const face = (pts, dark) => { fillPoly3D(pts, b.color, fov, cx, cy, b.low ? '#5a3f20' : null); if (dark) fillPoly3D(pts, 'rgba(0,0,0,0.22)', fov, cx, cy); };
+  const side = (ax, az, bx, bz, dark) => {
+    face([[ax, 0, az], [bx, 0, bz], [bx, h, bz], [ax, h, az]], dark);
+    const band = (y0, y1, c) => fillPoly3D([[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], c, fov, cx, cy);
+    if (b.low) { band(h - 8, h, '#8a6232'); band(0, 8, '#8a6232'); }
+    else { band(0, 18, 'rgba(0,0,0,0.35)'); band(h - 12, h, 'rgba(0,0,0,0.25)'); }
+  };
+  if (player.z < z0) side(x0, z0, x1, z0, false);
+  if (player.z > z1) side(x1, z1, x0, z1, false);
+  if (player.x < x0) side(x0, z1, x0, z0, true);
+  if (player.x > x1) side(x1, z0, x1, z1, true);
+  if (player.eyeY > h) fillPoly3D([[x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1]], '#c89a5e', fov, cx, cy, '#5a3f20');
+}
+
+function drawTeamRoom(fov, cx, hz) { // 天井の照明と床の線
+  const quad = (x0, x1, z0, z1, y, c) => fillPoly3D([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], c, fov, cx, hz);
+  for (let x = -900; x <= 900; x += 450) for (let z = -1100; z <= 1100; z += 440) quad(x - 70, x + 70, z - 18, z + 18, 262, '#fff6cf');
+  for (let x = -TX; x <= TX; x += 220) quad(x - 2, x + 2, -TZ, TZ, 0, 'rgba(0,0,0,0.18)');
+  for (let z = -TZ; z <= TZ; z += 260) quad(-TX, TX, z - 2, z + 2, 0, 'rgba(0,0,0,0.18)');
+  quad(-TX, TX, -TZ, -1000, 0, 'rgba(60,130,255,0.25)');
+  quad(-TX, TX, 1000, TZ, 0, 'rgba(255,70,85,0.25)');
+}
+
+function randomSpot(min) {
+  let x, z;
+  do { x = (Math.random() - 0.5) * MAP_LIMIT * 1.75; z = (Math.random() - 0.5) * MAP_LIMIT * 1.75; } while (Math.hypot(x, z) < min);
+  return safePos(x, z);
+}
+
+function setupBattleRoyale() {
+  buildBattleMap();
+  enemies.length = chests.length = 0;
+  stormRadius = 11000;
+  houses.forEach(h => chests.push({ x: h.x + 40, z: h.z, opened: false })); // 家の中の宝箱
+  while (enemies.length < BR_ENEMIES) { const p = randomSpot(700); enemies.push(makeEnemy(p.x, p.z)); }
+  totalSpawned = BR_ENEMIES;
+  // 岩陰の宝箱（中央から見て岩の裏側）
+  const rocks = buildings.filter(b => b.kind === 'rock').sort(() => Math.random() - 0.5);
+  let placed = 0;
+  for (const k of rocks) {
+    if (placed >= 45) break;
+    const d = Math.hypot(k.x, k.z) || 1, off = k.w / 2 + 50;
+    const x = k.x + k.x / d * off, z = k.z + k.z / d * off;
+    if (!hitBld(x, z, 28)) { chests.push({ x, z, opened: false }); placed++; }
+  }
+  owned = [false, false, false, true];
+  currentWep = 3; ammo = WEAPONS[3].maxAmmo;
+  drop = DROP_HEIGHT; player.eyeY = 110 + drop; player.pitch = -0.4;
+}
+
+// 宝箱の中身：持っていない武器 → シールドか回復キット
+function openLoot() {
+  const missing = [0, 1, 2].filter(i => !owned[i]);
+  if (missing.length && Math.random() < 0.65) {
+    const i = missing[Math.floor(Math.random() * missing.length)];
+    owned[i] = true; mags[i] = maxAmmoOf(i);
+    switchWep(i); showHit(`${WEAPONS[i].name} をゲット！`, WEAPONS[i].color);
+  } else if (shield < 50 && Math.random() < 0.6) {
+    shield = Math.min(50, shield + 25); showHit('シールド +25', '#4fc3f7');
+  } else {
+    medkits++; showHit('回復キットをゲット！', '#2ecc71');
+  }
+  tone(700, 1400, 0.15, 0.12, 'triangle');
+  updateLoadout(); updateUI();
+}
+const modeMenu = document.getElementById('mode-menu');
+function startGame(dopa, br = false, team = false) {
+  initGame();
+  dopaMode = dopa; brMode = br; teamMode = team; started = true;
+  if (br) setupBattleRoyale();
+  if (team) { setupTeam(); ['alive-box', 'storm-box'].forEach(id => document.getElementById(id).style.display = 'none'); }
+  updateLoadout(); updateUI();
+  modeMenu.style.display = 'none';
+  document.getElementById('ui').style.display = isCod() || teamMode ? 'none' : ''; // コンパスと重なるので隠す
+  document.body.classList.remove('lobby');
+  lockMouse();
+}
+// ===== ロビー =====
+let lobbyMode = 'team';
+try { const m = localStorage.getItem('fps-br-mode'); if (['dopa', 'br', 'team'].includes(m)) lobbyMode = m; } catch (e) {}
+function selectMode(m) {
+  lobbyMode = m;
+  try { localStorage.setItem('fps-br-mode', m); } catch (e) {}
+  ['dopa', 'br', 'team'].forEach(k => document.getElementById(`mode-${k}`).classList.toggle('sel', k === m));
+}
+['dopa', 'br', 'team'].forEach(k => document.getElementById(`mode-${k}`).addEventListener('click', () => selectMode(k)));
+const LOAD_MS = 5000;
+const TIPS = ['頭を狙うと大ダメージ！', 'スナイパーは覗いて撃とう', '岩陰と家の中に宝箱があるぞ', '3連続キルでFEVER！（ドパガキモード）', '画面をクリックするとマウスで視点を動かせる'];
+let loading = false;
+function loadThenStart() {
+  if (loading) return;
+  loading = true;
+  const box = document.getElementById('loading'), fill = document.getElementById('load-fill');
+  const dopa = lobbyMode === 'dopa', br = lobbyMode === 'br', team = lobbyMode === 'team', begin = performance.now();
+  document.getElementById('load-tip').textContent = 'ヒント：' + TIPS[Math.floor(Math.random() * TIPS.length)];
+  box.style.display = 'flex';
+  (function step() {
+    const p = Math.min(1, (performance.now() - begin) / LOAD_MS);
+    fill.style.width = `${p * 100}%`;
+    document.getElementById('load-pct').textContent = `${Math.floor(p * 100)}%`;
+    if (p < 1) return requestAnimationFrame(step);
+    box.style.display = 'none'; loading = false;
+    startGame(dopa, br, team);
+  })();
+}
+document.getElementById('play-btn').addEventListener('click', e => { e.target.blur(); initAudio(); loadThenStart(); });
+
+// ===== 死亡したとき =====
+const deadMenu = document.getElementById('dead-menu');
+function die(msg) {
+  gameOver = true; isPaused = true; isMouseDown = isZoomed = false;
+  move.up = move.down = move.left = move.right = false;
+  document.exitPointerLock?.();
+  document.getElementById('dead-text').textContent = msg;
+  deadMenu.style.display = 'flex';
+}
+document.getElementById('continue-btn').addEventListener('click', e => {
+  e.target.blur();
+  deadMenu.style.display = 'none';
+  hp = 100; healCast = 0; healCastEl.style.display = 'none';
+  if (Math.hypot(player.x, player.z) > stormRadius - 150) { // ストームの外なら中へ戻す
+    const k = stormRadius * 0.6 / (Math.hypot(player.x, player.z) || 1);
+    const p = safePos(player.x * k, player.z * k); player.x = p.x; player.z = p.z;
+  }
+  codStreak = uavT = strikeT = 0;
+  if (teamMode) { player.x = 0; player.z = -1150; player.angle = player.pitch = 0; }
+  safeT = 300; // 復活後5秒は狙われない（攻撃したら終了）
+  gameOver = false; isPaused = false; lastRawX = lastRawY = null;
+  updateUI(); lockMouse();
+});
+document.getElementById('lobby-btn').addEventListener('click', () => initGame());
+selectMode(lobbyMode);
+
+// ===== 設定（画質） =====
+function setQuality(lite, save = true) {
+  liteMode = lite;
+  VIEW = lite ? 4200 : 9500; HOUSE_LOD = lite ? 1200 : 2600; DETAIL = lite ? 800 : 1900;
+  document.getElementById('q-high').classList.toggle('sel', !lite);
+  document.getElementById('q-lite').classList.toggle('sel', lite);
+  if (save) try { localStorage.setItem('fps-br-lite', lite ? '1' : '0'); } catch (e) {}
+}
+const settingsPanel = document.getElementById('settings-panel');
+document.getElementById('settings-btn').addEventListener('click', () => settingsPanel.style.display = 'flex');
+document.getElementById('settings-close').addEventListener('click', () => settingsPanel.style.display = 'none');
+document.getElementById('q-high').addEventListener('click', () => setQuality(false));
+document.getElementById('q-lite').addEventListener('click', () => setQuality(true));
+let savedLite = false;
+try { savedLite = localStorage.getItem('fps-br-lite') === '1'; } catch (e) {}
+setQuality(savedLite, false);
+
+// 背景と台の上のキャラ
+function drawLobby() {
+  const W = canvas.width, H = canvas.height, t = performance.now() / 1000, cx = W / 2;
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1b4fd1'); bg.addColorStop(0.65, '#58c4ff'); bg.addColorStop(1, '#2a1b6b');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(cx, H * 0.45); ctx.rotate(t * 0.05); // 回る光
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W + H, -(W + H) * 0.11); ctx.lineTo(W + H, (W + H) * 0.11); ctx.fill(); }
+  ctx.restore();
+  for (let i = 0; i < 40; i++) { // ただよう光の粒
+    const x = (i * 197.3) % W, y = H - ((t * (18 + i % 7 * 6) + i * 91) % H);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x, y, 3, 3);
+  }
+  const base = H * 0.84, sc = Math.min(H * 0.55, W * 0.6) / 165;
+  const disc = (y, rx, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(cx, y, rx, rx * 0.24, 0, 0, Math.PI * 2); ctx.fill(); };
+  disc(base + 20, 70 * sc, '#1a1145'); disc(base + 4, 70 * sc, '#4b32b5'); disc(base + 4, 52 * sc, '#6f54e0');
+  drawEnemy({
+    x: player.x, z: player.z + 100, rx: 0, dist: 100, facing: Math.PI + Math.sin(t * 0.7) * 0.8,
+    walk: 0, blind: 0, muzzle: 0, hp: BOT_MAX_HP, look: 0
+  }, sc * 100, cx, base - player.eyeY * sc);
+}
+
+const FEVER_FRAMES = 480, RUSH_ADD = 100, ENEMY_CAP = 100;
+let totalSpawned = TOTAL_ENEMIES, hurtT = 0;
+
+function makeEnemy(x, z) {
+  const ang = Math.random() * Math.PI * 2;
+  return {
+    x, z, hp: BOT_MAX_HP, facing: ang, moveAng: ang,
+    aiT: 25 + Math.floor(Math.random() * 40), strafe: Math.random() < 0.5 ? 1 : -1,
+    walk: Math.random() * 6, shootT: 40 + Math.random() * 60, fightT: 900 + Math.random() * 3000,
+    muzzle: 0, blind: 0
+  };
+}
+
+// プレイヤーの正面あたりの位置
+function frontPos() {
+  const a = player.angle + (Math.random() - 0.5) * 2.2, d = 450 + Math.random() * 1000;
+  return safePos(player.x + Math.sin(a) * d, player.z + Math.cos(a) * d);
+}
+
+function startRush() {
+  const n = Math.min(RUSH_ADD, ENEMY_CAP - enemies.length);
+  for (let i = 0; i < n; i++) { const p = frontPos(); enemies.push(makeEnemy(p.x, p.z)); totalSpawned++; }
+  // 遠くの敵は近くにワープ
+  enemies.forEach(en => {
+    if (Math.hypot(en.x - player.x, en.z - player.z) > 900) { const p = frontPos(); en.x = p.x; en.z = p.z; }
+  });
+  updateUI();
+}
+
+// フィーバー中はまっすぐ突っ込んでくる
+function rush(en) {
+  const dx = player.x - en.x, dz = player.z - en.z, ang = Math.atan2(dx, dz);
+  en.facing = ang;
+  if (Math.hypot(dx, dz) < 170) return;
+  const vx = Math.sin(ang) * 4.5, vz = Math.cos(ang) * 4.5;
+  let blocked = false;
+  if (!hitBld(en.x + vx, en.z, 56)) en.x += vx; else blocked = true;
+  if (!hitBld(en.x, en.z + vz, 56)) en.z += vz; else blocked = true;
+  if (blocked) { // 壁は横に回り込む
+    const sx = Math.cos(ang) * 4.5 * en.strafe, sz = -Math.sin(ang) * 4.5 * en.strafe;
+    if (!hitBld(en.x + sx, en.z + sz, 56)) { en.x += sx; en.z += sz; } else en.strafe *= -1;
+  }
+}
+function onHit(en, dmg, head) {
+  if (safeT > 0) { safeT = 0; showHit('攻撃した！敵に狙われるぞ！', '#ff4655'); }
+  hitMark = 10; hitHead = head;
+  popups.push({ x: en.sx + (Math.random() - 0.5) * 40, y: en.hy, txt: Math.round(dmg), head, life: 40 });
+  if (head) { tone(1800, 1200, 0.12, 0.2, 'triangle'); shake = Math.max(shake, 6); }
+  else tone(900, 600, 0.05, 0.12);
+}
+function onKill(en) {
+  streak = streakT > 0 ? streak + 1 : 1; streakT = 480;
+  const names = ['', 'KILL!', 'DOUBLE KILL!', 'TRIPLE KILL!!', 'QUADRA KILL!!', 'ACE!!!', 'RAMPAGE!!!', 'GODLIKE!!!!'];
+  banner = names[Math.min(streak, 7)]; bannerT = 80;
+  shake = 16 + Math.min(streak, 6) * 3; freeze = 4; // 一瞬止めて重みを出す
+  if (!teamMode) hp = Math.min(100, hp + 15);
+
+  const gain = 100 * streak * (feverT > 0 ? 2 : 1);
+  score += gain;
+  const x = canvas.width / 2, y = canvas.height / 2;
+  popups.push({ x: x + 110, y: y + 20, txt: `+${gain}`, col: '#ffd32a', size: 36, life: 55 });
+  if (!teamMode) popups.push({ x: x - 110, y: y + 20, txt: '+15 HP', col: '#2ecc71', size: 30, life: 55 });
+  rings.push({ x: en.sx, y: (en.ty + en.by) / 2, r: 10, life: 18 });
+
+  killSound(streak);
+  tone(140, 35, 0.35, 0.35, 'sine'); // 重低音
+  [1320, 1760, 2200].forEach((f, i) => tone(f, f, 0.07, 0.07, 'triangle', 0.18 + i * 0.05)); // コイン音
+
+  if (dopaMode && streak >= 3) {
+    if (feverT <= 0) startRush();
+    if (feverT <= 0) [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.14, 0.13, 'sawtooth', 0.3 + i * 0.07));
+    if (feverT <= 0) bgmFrame = 0;
+    feverT = FEVER_FRAMES;
+    isReloading = false; reloadT = 0; ammo = WEAPONS[currentWep].maxAmmo;
+  }
+}
+
+function showHit(txt, col) {
+  hitMsg.textContent = txt;
+  hitMsg.style.color = col;
+  hitMsg.style.opacity = '1';
+  setTimeout(() => hitMsg.style.opacity = '0', 380);
+}
+
+function updateUI() {
+  document.getElementById('hp').textContent = hp;
+  document.getElementById('kills').textContent = kills;
+  document.getElementById('medkits').textContent = medkits;
+  document.getElementById('ammo').textContent = isReloading ? '..' : ammo;
+  document.getElementById('alive').textContent = `${enemies.length + 1} / ${totalSpawned + 1}`;
+  document.getElementById('storm-rad').textContent = Math.floor(stormRadius);
+  document.getElementById('shield').textContent = shield;
+}
+
+function switchWep(i) {
+  if (currentWep === i || healCast > 0 || !owned[i]) return;
+  mags[currentWep] = ammo;
+  currentWep = i; isReloading = false; reloadT = 0; isZoomed = false; ammo = mags[i];
+  document.querySelectorAll('[id^="w-"]').forEach((el, idx) => el.classList.toggle('active', idx === i));
+  updateUI();
+  showHit(WEAPONS[i].name, WEAPONS[i].color);
+}
+
+function togglePause(st) {
+  if (gameOver || !started) return;
+  isPaused = st !== undefined ? st : !isPaused;
+  pauseMenu.style.display = isPaused ? 'flex' : 'none';
+  isMouseDown = false; isZoomed = false; lastRawX = lastRawY = null;
+  if (isPaused) document.exitPointerLock?.();
+  else lockMouse();
+}
+
+function lockMouse() {
+  if (document.pointerLockElement === canvas || !canvas.requestPointerLock) return;
+  try { canvas.requestPointerLock()?.catch(() => {}); } catch (e) {}
+}
+let wasLocked = false;
+document.addEventListener('pointerlockchange', () => {
+  const locked = document.pointerLockElement === canvas;
+  if (wasLocked && !locked && !isPaused) togglePause(true); // Escで解除したら一時停止
+  wasLocked = locked;
+});
+
+function initGame() {
+  MAP_LIMIT = 3200; buildMap();
+  started = false; isPaused = false; safeT = 0; teamMode = false; teamDead = []; respawnT = 0;
+  ['alive-box', 'storm-box'].forEach(id => document.getElementById(id).style.display = ''); resetCod(); deadMenu.style.display = 'none'; renderProfile();
+  pauseMenu.style.display = 'none'; modeMenu.style.display = 'flex';
+  document.body.classList.add('lobby');
+  document.exitPointerLock?.();
+  enemies.length = tracers.length = particles.length = chests.length = items.length = 0;
+  currentWep = 0; isZoomed = isReloading = gameOver = false;
+  medkits = healCast = kills = 0; shake = hitMark = streak = streakT = bannerT = 0; popups.length = rings.length = 0; totalSpawned = TOTAL_ENEMIES; hurtT = 0;
+  drop = shield = 0; player.eyeY = 110; owned = [true, true, true, false]; brMode = false; score = shownScore = feverT = freeze = 0; hp = 100; ammo = WEAPONS[0].maxAmmo;
+  player.x = player.z = player.angle = player.pitch = 0;
+  reloadT = shootCd = smokeTimer = 0; isMouseDown = false;
+  WEAPONS.forEach((w, i) => mags[i] = w.maxAmmo);
+  move.up = move.down = move.left = move.right = false;
+  stormRadius = 3500; stormTick = 0;
+  healCastEl.style.display = 'none';
+  document.querySelectorAll('[id^="w-"]').forEach((el, i) => el.classList.toggle('active', i === 0));
+
+  const cells = [], gCnt = 8, cSize = (MAP_LIMIT * 1.85) / gCnt, off = -(MAP_LIMIT * 1.85) / 2 + cSize / 2;
+  for (let gx = 0; gx < gCnt; gx++) {
+    for (let gz = 0; gz < gCnt; gz++) {
+      const cx = off + gx * cSize, cz = off + gz * cSize;
+      if (Math.hypot(cx, cz) > 600) cells.push({ x: cx, z: cz });
+    }
+  }
+  cells.sort(() => Math.random() - 0.5);
+  for (let i = 0; i < TOTAL_ENEMIES; i++) {
+    const c = cells[i % cells.length];
+    const s = safePos(c.x + (Math.random() - 0.5) * cSize * 0.5, c.z + (Math.random() - 0.5) * cSize * 0.5);
+    const ang = Math.random() * Math.PI * 2;
+    enemies.push({
+      x: s.x, z: s.z, hp: BOT_MAX_HP, facing: ang, moveAng: ang,
+      aiT: 25 + Math.floor(Math.random() * 40), strafe: Math.random() < 0.5 ? 1 : -1,
+      walk: Math.random() * 6, shootT: 40 + Math.random() * 60, fightT: 900 + Math.random() * 3000,
+      muzzle: 0, blind: 0
+    });
+  }
+
+  [[0,620],[0,-620],[620,0],[-620,0],[1150,1150],[-1150,1150],[1150,-1150],[-1150,-1150],
+   [1850,1250],[-1850,1250],[1850,-1250],[-1850,-1250],[2500,0],[-2500,0],[0,2500],[0,-2500]]
+  .forEach(([cx, cz]) => { const s = safePos(cx, cz); chests.push({ x: s.x, z: s.z, opened: false }); });
+  updateUI();
+}
+
+const bindPad = (id, dir) => {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); move[dir] = true; });
+  el.addEventListener('pointerup', e => { e.stopPropagation(); move[dir] = false; });
+  el.addEventListener('pointerleave', () => { move[dir] = false; });
+};
+bindPad('m-up','up'); bindPad('m-down','down'); bindPad('m-left','left'); bindPad('m-right','right');
+
+document.getElementById('pause-btn').addEventListener('pointerdown', e => { e.stopPropagation(); togglePause(true); });
+document.getElementById('resume-btn').addEventListener('click', () => togglePause(false));
+document.getElementById('restart-btn').addEventListener('click', () => initGame());
+[0, 1, 2, 3].forEach(i => document.getElementById(`w-${i}`).addEventListener('pointerdown', e => { e.stopPropagation(); switchWep(i); }));
+
+const zoomBtn = document.getElementById('btn-zoom');
+zoomBtn.addEventListener('pointerdown', e => { e.stopPropagation(); if (healCast <= 0) isZoomed = true; });
+zoomBtn.addEventListener('pointerup', e => { e.stopPropagation(); isZoomed = false; });
+zoomBtn.addEventListener('pointerleave', () => { isZoomed = false; });
+
+function startHeal() {
+  if (isPaused || gameOver || healCast > 0 || respawnT > 0) return;
+  if (medkits <= 0) return showHit('回復キットがありません！', '#ff4655');
+  if (hp >= 100) return showHit('HPは満タンです', '#2ecc71');
+  medkits--; isZoomed = false; isMouseDown = false; healCast = HEAL_DURATION;
+  healCastEl.style.display = 'block'; updateUI();
+}
+function useFlash() {
+  if (isPaused || healCast > 0 || respawnT > 0) return;
+  const f = document.getElementById('flash-overlay');
+  f.style.opacity = '0.7'; setTimeout(() => f.style.opacity = '0', 150);
+  enemies.forEach(en => { if (en.team !== 'blue') en.blind = 240; });
+}
+function useSmoke() { if (!isPaused && healCast <= 0 && respawnT <= 0) smokeTimer = 360; }
+function reload() {
+  const max = maxAmmoOf(currentWep);
+  if (isReloading || ammo === max || isPaused || healCast > 0) return;
+  isReloading = true; reloadT = currentWep === 1 ? 90 : RELOAD_FRAMES; updateUI(); // スナは1.5秒
+  tone(300, 200, 0.06, 0.1); tone(500, 700, 0.06, 0.1, 'square', 0.4);
+}
+
+document.getElementById('btn-heal').addEventListener('pointerdown', e => { e.stopPropagation(); startHeal(); });
+document.getElementById('btn-flash').addEventListener('pointerdown', e => { e.stopPropagation(); useFlash(); });
+document.getElementById('btn-smoke').addEventListener('pointerdown', e => { e.stopPropagation(); useSmoke(); });
+document.getElementById('btn-reload').addEventListener('pointerdown', e => { e.stopPropagation(); reload(); });
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'p' || e.key === 'Escape') { if (!e.repeat) togglePause(); return; }
+  if (isPaused || !started) return;
+  if (k === '1') switchWep(0); if (k === '2') switchWep(1); if (k === '3') switchWep(2); if (k === '4') switchWep(3);
+  if (k === 'z' && healCast <= 0) isZoomed = true;
+  if (e.key === 'Shift') sprint = true;
+  if (k === 'w' || e.key === 'ArrowUp') move.up = true;
+  if (k === 's' || e.key === 'ArrowDown') move.down = true;
+  if (k === 'a' || e.key === 'ArrowLeft') move.left = true;
+  if (k === 'd' || e.key === 'ArrowRight') move.right = true;
+  if (k === 'r') reload(); if (k === 'e') useSmoke(); if (k === 'q') useFlash(); if (k === 'h') startHeal();
+});
+window.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'z') isZoomed = false;
+  if (e.key === 'Shift') sprint = false;
+  if (k === 'w' || e.key === 'ArrowUp') move.up = false;
+  if (k === 's' || e.key === 'ArrowDown') move.down = false;
+  if (k === 'a' || e.key === 'ArrowLeft') move.left = false;
+  if (k === 'd' || e.key === 'ArrowRight') move.right = false;
+});
+
+window.addEventListener('mousemove', e => {
+  if (isPaused) return;
+  let dx = 0, dy = 0;
+  if (document.pointerLockElement === canvas) {
+    dx = e.movementX; dy = e.movementY;
+  } else if (lastRawX !== null) {
+    dx = e.clientX - lastRawX; dy = e.clientY - lastRawY;
+  }
+  lastRawX = e.clientX; lastRawY = e.clientY;
+  if (Math.abs(dx) >= 250 || Math.abs(dy) >= 250) return;
+  const k = sensitivity * (isZoomed ? 0.45 : 1.0);
+  player.angle += dx * 0.0035 * k;
+  player.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, player.pitch - dy * 0.0028 * k));
+});
+
+function fireWeapon() {
+  if (gameOver || isPaused || isReloading || shootCd > 0 || healCast > 0 || drop > 0 || respawnT > 0) return;
+  if (ammo <= 0) return reload();
+  // バトロワのアサルトは頭でも胴体でも1発10
+  const w = brMode && currentWep === 0 ? { ...WEAPONS[0], body: 10, head: 10 } : WEAPONS[currentWep];
+  if (feverT <= 0 || currentWep === 1) ammo--; // スナはFEVER中も単発
+  shootCd = feverT > 0 ? Math.ceil(w.cd / 2) : w.cd; recoil = currentWep === 0 ? 15 : 26; muzzle = 4; updateUI();
+  shotSound(currentWep); shake = Math.max(shake, currentWep === 0 ? 3 : 10);
+
+  const moving = move.up || move.down || move.left || move.right;
+  // スナは覗かないと大きくブレる
+  const baseSp = currentWep === 1 && !isZoomed ? (moving ? 420 : 280) : isZoomed ? 3 : (moving ? 26 : 6);
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+
+  let totalDmg = 0, anyHead = false, lastTarget = null;
+  const hitSet = new Set(), dmgMap = new Map(), headSet = new Set();
+
+  for (let p = 0; p < w.pellets; p++) {
+    const sp = baseSp + w.spread * 450;
+    const ax = cx + (Math.random() - 0.5) * sp, ay = cy + (Math.random() - 0.5) * sp;
+    tracers.push({ x1: canvas.width * 0.65, y1: canvas.height - 110, x2: ax, y2: ay, col: feverT > 0 ? `hsl(${Math.random() * 360},100%,60%)` : w.color, life: feverT > 0 ? 10 : 6 });
+
+    const sorted = [...enemies].sort((a, b) => a.dist - b.dist);
+    for (let en of sorted) {
+      if (en.hp <= 0 || !en.vis || en.team === 'blue') continue;
+      const onHead = Math.hypot(ax - en.sx, ay - en.hy) < en.hr + 10;
+      const onBody = ax > en.sx - en.w * 0.55 && ax < en.sx + en.w * 0.55 && ay > en.ty && ay < en.by;
+      if ((!onHead && !onBody) || !hasLOS(player.x, player.z, en.x, en.z)) continue;
+      if (brMode && currentWep === 2) { // 何粒当たっても1発分のダメージ
+        if (!hitSet.has(en)) {
+          const dmg = shotgunDamage(Math.hypot(en.x - player.x, en.z - player.z));
+          en.hp -= dmg; totalDmg += dmg; lastTarget = en; hitSet.add(en); dmgMap.set(en, dmg);
+        }
+        break;
+      }
+      if (Math.hypot(ax - en.sx, ay - en.hy) < en.hr + 10) {
+        en.hp -= w.head; headSet.add(en); dmgMap.set(en, (dmgMap.get(en) || 0) + w.head);
+        totalDmg += w.head; anyHead = true; lastTarget = en; hitSet.add(en);
+        break;
+      }
+      if (ax > en.sx - en.w * 0.55 && ax < en.sx + en.w * 0.55 && ay > en.ty && ay < en.by) {
+        en.hp -= w.body; dmgMap.set(en, (dmgMap.get(en) || 0) + w.body);
+        totalDmg += w.body; lastTarget = en; hitSet.add(en);
+        break;
+      }
+    }
+  }
+
+  if (ammo <= 0) reload();
+  dmgMap.forEach((d, en) => onHit(en, d, headSet.has(en)));
+
+  [...hitSet].filter(en => en.hp <= 0).forEach(en => killEnemy(en, true));
+}
+
+// ★右クリック長押し（狙う）と左クリック（撃つ）を同時に押しても確実に反応する入力処理
+function handleInputDown(e) {
+  if (!started || isPaused || gameOver || healCast > 0) return;
+  if (e.target && (e.target.closest('#bottom-ui') || e.target.closest('#top-right') || e.target.closest('#pad'))) return;
+  lockMouse();
+  if (e.button === 2) {
+    isZoomed = true;
+  } else if (e.button === 0) {
+    if (!isMouseDown) {
+      isMouseDown = true;
+      fireWeapon();
+    }
+  }
+}
+function handleInputUp(e) {
+  if (e.button === 0) isMouseDown = false;
+  if (e.button === 2) isZoomed = false;
+}
+
+window.addEventListener('mousedown', handleInputDown);
+window.addEventListener('mouseup', handleInputUp);
+window.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('blur', () => { isMouseDown = false; isZoomed = false; });
+
+function killEnemy(en, byPlayer) {
+  if (byPlayer) {
+    kills++; onKill(en); addXp(XP_KILL);
+    if (isCod()) codKill();
+    if (brMode) items.push({ x: en.x, z: en.z, bob: 0, loot: true });
+    for (let i = 0; i < (liteMode ? 8 : 40); i++) {
+      particles.push({
+        x: en.sx, y: (en.ty + en.by) / 2,
+        vx: (Math.random() - 0.5) * 24, vy: (Math.random() - 0.7) * 22,
+        size: 5 + Math.random() * 10, life: 25 + Math.random() * 20,
+        col: ['#ff4655', '#ffd32a', '#ffffff'][i % 3]
+      });
+    }
+  }
+  const idx = enemies.indexOf(en);
+  if (idx !== -1) enemies.splice(idx, 1);
+  if (teamMode && idx !== -1) { // 3秒後に復活
+    teamDead.push({ team: en.team, t: 180 });
+    addTeamPoint(en.team === 'red' ? 'blue' : 'red');
+  }
+  updateUI();
+  if (!teamMode && enemies.length === 0 && !gameOver) {
+    gameOver = true; addXp(XP_WIN);
+    setTimeout(() => { document.exitPointerLock?.(); alert(`🎉 VICTORY ROYALE!! 🎉\nキル数: ${kills}`); initGame(); }, 300);
+  }
+}
+
+function toCam(x, y, z) {
+  const dx = x - player.x, dy = y - player.eyeY, dz = z - player.z;
+  const c = Math.cos(player.angle), s = Math.sin(player.angle);
+  return { rx: dx * c - dz * s, ry: dy, rz: dx * s + dz * c };
+}
+
+function proj(rx, ry, rz, fov, cx, cy) {
+  const sc = fov / rz;
+  return { x: cx + rx * sc, y: cy - ry * sc, sc };
+}
+
+function drawStormWall3D(fov, cx, cy) {
+  const segs = 36, h = 900;
+  ctx.fillStyle = 'rgba(142, 68, 173, 0.28)';
+  ctx.strokeStyle = 'rgba(210, 130, 255, 0.75)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < segs; i++) {
+    const a1 = (i / segs) * Math.PI * 2, a2 = ((i + 1) / segs) * Math.PI * 2;
+    const c1 = toCam(Math.cos(a1) * stormRadius, 0, Math.sin(a1) * stormRadius);
+    const c2 = toCam(Math.cos(a2) * stormRadius, 0, Math.sin(a2) * stormRadius);
+    if (c1.rz < 20 && c2.rz < 20) continue;
+    const z1 = Math.max(20, c1.rz), z2 = Math.max(20, c2.rz);
+    const p1b = proj(c1.rx, -player.eyeY, z1, fov, cx, cy);
+    const p1t = proj(c1.rx, h - player.eyeY, z1, fov, cx, cy);
+    const p2b = proj(c2.rx, -player.eyeY, z2, fov, cx, cy);
+    const p2t = proj(c2.rx, h - player.eyeY, z2, fov, cx, cy);
+
+    ctx.beginPath();
+    ctx.moveTo(p1b.x, p1b.y); ctx.lineTo(p1t.x, p1t.y);
+    ctx.lineTo(p2t.x, p2t.y); ctx.lineTo(p2b.x, p2b.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+}
+
+function drawBox(bx, by, bz, w, h, d, yaw, col, fov, cx, cy) {
+  const hw = w * 0.5, hd = d * 0.5, s = Math.sin(yaw), c = Math.cos(yaw);
+  const rot = (lx, ly, lz) => toCam(bx + lx * c + lz * s, by + ly, bz - lx * s + lz * c);
+  const v = [
+    rot(-hw,0,-hd), rot(hw,0,-hd), rot(hw,0,hd), rot(-hw,0,hd),
+    rot(-hw,h,-hd), rot(hw,h,-hd), rot(hw,h,hd), rot(-hw,h,hd)
+  ];
+  if (v.every(p => p.rz < 15)) return;
+  const pts = v.map(p => proj(p.rx, p.ry, Math.max(15, p.rz), fov, cx, cy));
+  const faces = [
+    { i: [3,2,6,7], nx: s, nz: c, cl: col.f },
+    { i: [1,0,4,5], nx: -s, nz: -c, cl: col.b || col.f },
+    { i: [2,1,5,6], nx: c, nz: -s, cl: col.s },
+    { i: [0,3,7,4], nx: -c, nz: s, cl: col.s }
+  ];
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = col.st || '#111';
+  faces.forEach(fc => {
+    if ((player.x - bx) * fc.nx + (player.z - bz) * fc.nz > 0) {
+      ctx.fillStyle = fc.cl;
+      ctx.beginPath();
+      ctx.moveTo(pts[fc.i[0]].x, pts[fc.i[0]].y);
+      for (let k = 1; k < 4; k++) ctx.lineTo(pts[fc.i[k]].x, pts[fc.i[k]].y);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  });
+  if (player.eyeY > by + h) {
+    ctx.fillStyle = col.t;
+    ctx.beginPath();
+    ctx.moveTo(pts[4].x, pts[4].y); ctx.lineTo(pts[5].x, pts[5].y);
+    ctx.lineTo(pts[6].x, pts[6].y); ctx.lineTo(pts[7].x, pts[7].y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+}
+
+// ===== リアルな建物 =====
+// 手前で切り取ってから面を塗る（近づいても壁がゆがまない）
+function fillPoly3D(pts, color, fov, cx, cy, stroke) {
+  const cam = pts.map(p => toCam(p[0], p[1], p[2])), out = [], NEAR = 15;
+  for (let i = 0; i < cam.length; i++) {
+    const a = cam[i], b = cam[(i + 1) % cam.length];
+    if (a.rz >= NEAR) out.push(a);
+    if ((a.rz >= NEAR) !== (b.rz >= NEAR)) {
+      const t = (NEAR - a.rz) / (b.rz - a.rz);
+      out.push({ rx: a.rx + (b.rx - a.rx) * t, ry: a.ry + (b.ry - a.ry) * t, rz: NEAR });
+    }
+  }
+  if (out.length < 3) return;
+  ctx.beginPath();
+  out.forEach((p, i) => { const q = proj(p.rx, p.ry, p.rz, fov, cx, cy); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+
+function drawBuilding(b, fov, cx, cy) {
+  if (b.kind === 'team') return drawTeamWall(b, fov, cx, cy);
+  if (b.kind) return drawScenery(b, fov, cx, cy);
+  const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, h = b.h;
+  const kind = b.th === THEMES.city ? 'city' : b.th === THEMES.brick ? 'brick' : b.th === THEMES.tower ? 'tower' : 'cover';
+  const col = {
+    city: ['#8fa3b0', '#687d8b'], brick: ['#a5563f', '#854130'],
+    tower: ['#48596e', '#344252'], cover: ['#9a9d9f', '#777b7e']
+  }[kind];
+  const near = Math.hypot(player.x - b.x, player.z - b.z) < DETAIL;
+
+  // 地面の影
+  fillPoly3D([[x0 - 22, 0, z0 - 22], [x1 + 22, 0, z0 - 22], [x1 + 22, 0, z1 + 22], [x0 - 22, 0, z1 + 22]], 'rgba(0,0,0,0.25)', fov, cx, cy);
+
+  // 屋上の室外機（先に描いて、壁の裏に隠れるようにする）
+  if (near && kind !== 'cover') drawBox(b.x + b.w * 0.18, h + 6, b.z - b.d * 0.15, b.w * 0.25, 30, b.d * 0.25, 0, { f: '#b0b7bb', s: '#878e92', t: '#cfd4d6' }, fov, cx, cy);
+
+  // 見えている面だけ描く。[始点x, 始点z, 終点x, 終点z, 幅, 明るい面か]
+  const faces = [];
+  if (player.z < z0) faces.push([x0, z0, x1, z0, b.w, 0]);
+  if (player.z > z1) faces.push([x1, z1, x0, z1, b.w, 0]);
+  if (player.x < x0) faces.push([x0, z1, x0, z0, b.d, 1]);
+  if (player.x > x1) faces.push([x1, z0, x1, z1, b.d, 1]);
+
+  faces.forEach(([ax, az, bx, bz, len, side]) => {
+    // u: 横(0〜1), y: 高さ
+    const rect = (u0, u1, y0, y1, color, stroke) => {
+      const pa = [ax + (bx - ax) * u0, az + (bz - az) * u0], pb = [ax + (bx - ax) * u1, az + (bz - az) * u1];
+      fillPoly3D([[pa[0], y0, pa[1]], [pb[0], y0, pb[1]], [pb[0], y1, pb[1]], [pa[0], y1, pa[1]]], color, fov, cx, cy, stroke);
+    };
+    rect(0, 1, 0, h, col[side], '#222b31');
+
+    if (kind === 'cover') { // コンクリート壁＋黄色と黒の注意ライン
+      const n = Math.max(2, Math.round(len / 30));
+      for (let i = 0; i < n; i++) rect(i / n, (i + 1) / n, h - 22, h - 6, i % 2 ? '#222' : '#f1c40f');
+      rect(0.02, 0.98, h * 0.4, h * 0.4 + 4, 'rgba(0,0,0,0.3)');
+      rect(0.49, 0.51, 0, h - 22, 'rgba(0,0,0,0.3)');
+    } else {
+      if (kind === 'brick' && near) { // レンガの目地
+        for (let y = 22; y < h - 10; y += 22) rect(0, 1, y, y + 2.5, 'rgba(235,215,200,0.35)');
+      }
+      const floors = Math.floor((h - 40) / 75), cols = Math.max(2, Math.floor(len / 62));
+      for (let f = 0; f < floors; f++) {
+        const y = 75 * f + 68;
+        if (!near) { rect(0.08, 0.92, y, y + 34, kind === 'tower' ? '#c9b36a' : '#35566e'); continue; }
+        if (kind === 'city') rect(0, 1, y - 16, y - 10, '#c5d0d6');
+        for (let c = 0; c < cols; c++) {
+          const u0 = (c + 0.2) / cols, u1 = (c + 0.8) / cols;
+          const lit = (Math.abs(Math.round(b.x + b.z)) / 10 + f * 7 + c * 3 + side) % 4 < 1;
+          const glass = kind === 'tower' ? (lit ? '#ffd966' : '#1b2735') : (lit ? '#bfe6ff' : '#2f5874');
+          rect(u0, u1, y, y + 42, glass, kind === 'brick' ? '#f1e4d8' : '#1d2a33');
+          rect(u0 + (u1 - u0) * 0.48, u0 + (u1 - u0) * 0.54, y, y + 42, 'rgba(0,0,0,0.35)');
+          if (kind === 'brick') rect(u0 - 0.03 / cols, u1 + 0.03 / cols, y - 6, y, '#d8cabc');
+        }
+      }
+      // 入口
+      rect(0.4, 0.6, 0, 58, '#3b2a20', '#111');
+      rect(0.37, 0.63, 58, 66, kind === 'brick' ? '#d8cabc' : '#c5d0d6');
+      rect(0.56, 0.575, 26, 32, '#f1c40f');
+    }
+    rect(0, 1, 0, 10, 'rgba(0,0,0,0.45)');               // 土台
+    rect(0, 1, h - 6, h + 6, side ? '#59656d' : '#76848d'); // 屋上のふち
+  });
+
+  if (player.eyeY > h) fillPoly3D([[x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1]], '#aab1b5', fov, cx, cy, '#333');
+}
+
+// ===== レベルと敵の姿 =====
+const XP_KILL = 50, XP_WIN = 200, XP_PER_LEVEL = 500, SAVE_KEY = 'fps-br-save';
+const SKINS_LIST = [
+  { id: 'soldier', name: '兵士', lv: 1 },
+  { id: 'zombie', name: 'ゾンビ', lv: 2 },
+  { id: 'ninja', name: '忍者', lv: 4 },
+  { id: 'robot', name: 'ロボット', lv: 6 },
+  { id: 'gold', name: '黄金兵', lv: 10 }
+];
+let save = { xp: 0, skin: 'soldier' };
+try {
+  const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (d && Number.isFinite(d.xp)) save = { xp: Math.max(0, d.xp), skin: SKINS_LIST.some(k => k.id === d.skin) ? d.skin : 'soldier' };
+} catch (e) {}
+const levelOf = () => 1 + Math.floor(save.xp / XP_PER_LEVEL);
+function storeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+function renderProfile() {
+  const lv = levelOf(), rest = save.xp % XP_PER_LEVEL;
+  document.getElementById('level').textContent = lv;
+  document.getElementById('profile-text').textContent = `Lv.${lv}　次のレベルまで ${XP_PER_LEVEL - rest} XP`;
+  document.getElementById('xp-fill').style.width = `${rest / XP_PER_LEVEL * 100}%`;
+  const list = document.getElementById('skin-list');
+  list.textContent = '';
+  SKINS_LIST.forEach(k => {
+    const btn = document.createElement('button');
+    const locked = lv < k.lv;
+    btn.className = 'btn' + (save.skin === k.id ? ' active' : '');
+    btn.textContent = locked ? `🔒${k.name} Lv.${k.lv}` : k.name;
+    btn.disabled = locked;
+    if (locked) btn.style.opacity = 0.45;
+    btn.addEventListener('click', () => { save.skin = k.id; storeSave(); renderProfile(); });
+    list.appendChild(btn);
+  });
+}
+
+function addXp(n) {
+  const before = levelOf();
+  save.xp += n; storeSave(); renderProfile();
+  const lv = levelOf();
+  if (lv > before) {
+    const k = SKINS_LIST.find(k => k.lv > before && k.lv <= lv);
+    showHit(k ? `Lv.${lv}！「${k.name}」解放！` : `レベルアップ！ Lv.${lv}`, '#ffd32a');
+    [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.12, 0.12, 'triangle', i * 0.08));
+  }
+}
+
+const UNIFORMS = [ // [服, 服の影, ズボン, ベスト]
+  ['#6b7f3f', '#4f5f2e', '#4a5232', '#3b4228'],
+  ['#8a7a5c', '#6b5d44', '#5e533e', '#4a412f'],
+  ['#4a5668', '#36404f', '#2f3743', '#232a33'],
+  ['#8c3b3b', '#6a2b2b', '#33333a', '#26262c']
+];
+const SKINS = ['#f1c9a5', '#d9a47a', '#a9714b'];
+
+// 丸みのある手足
+function limb(pts, width, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.stroke();
+}
+function shape(color, pts) {
+  ctx.fillStyle = color; ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.closePath(); ctx.fill();
+}
+function oval(x, y, rx, ry, color, from = 0, to = Math.PI * 2) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, from, to); ctx.fill();
+}
+
+// 先が細くなる手足（影と輪郭つき）
+function part(x1, y1, w1, x2, y2, w2, color, fine) {
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L / 2, ny = (x2 - x1) / L / 2;
+  const pts = [[x1 + nx * w1, y1 + ny * w1], [x2 + nx * w2, y2 + ny * w2], [x2 - nx * w2, y2 - ny * w2], [x1 - nx * w1, y1 - ny * w1]];
+  shape(color, pts);
+  oval(x1, y1, w1 / 2, w1 / 2, color); oval(x2, y2, w2 / 2, w2 / 2, color);
+  if (fine) {
+    shape('rgba(0,0,0,0.22)', [[x1, y1], [x2, y2], pts[2], pts[3]]);
+    limb([[x1 + nx * w1 * 0.55, y1 + ny * w1 * 0.55], [x2 + nx * w2 * 0.55, y2 + ny * w2 * 0.55]], 1.3, 'rgba(255,255,255,0.18)');
+  }
+}
+const box2 = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+
+// ===== 3Dキャラクター =====
+const shadeCache = new Map();
+function lit(hex, k) { // 明るさを変えた色
+  const key = hex + (k * 20 | 0);
+  let v = shadeCache.get(key);
+  if (!v) {
+    const n = parseInt(hex.slice(1), 16), m = (k * 20 | 0) / 20, f = x => Math.min(255, Math.round(x * m));
+    v = `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+    shadeCache.set(key, v);
+  }
+  return v;
+}
+
+function drawEnemy(en, fov, cx, cy) {
+  const sc = fov / en.dist, sx = cx + en.rx * sc, w = 62 * sc, h = 155 * sc;
+  const by = cy + player.eyeY * sc, ty = by - h;
+  en.sx = sx; en.w = w; en.ty = ty; en.by = by; en.hy = ty + 18 * sc; en.hr = 20 * sc;
+  if (sx < -w * 2 || sx > canvas.width + w * 2) return;
+
+  if (en.look === undefined) en.look = Math.floor(Math.random() * 12);
+  let [cloth, shade, pants, vest] = UNIFORMS[en.look % 4], skin = SKINS[en.look % 3];
+  const type = save.skin;
+  if (type === 'zombie') { [cloth, shade, pants, vest] = ['#6e6a58', '#514e40', '#3f4a5a', '#5a3b33']; skin = '#8fae73'; }
+  else if (type === 'ninja') [cloth, shade, pants, vest] = ['#33333f', '#22222c', '#282832', '#47475a'];
+  else if (type === 'robot') { [cloth, shade, pants, vest] = ['#9aa5b0', '#6d7783', '#6d7884', '#c3ccd5']; skin = '#b8c2cc'; }
+  else if (type === 'gold') [cloth, shade, pants, vest] = ['#d9a81c', '#9c7410', '#a87c0c', '#f4cf55'];
+  if (en.team === 'red') { cloth = '#b8343f'; shade = '#8a232d'; vest = '#e04653'; }
+  if (en.team === 'blue') { cloth = '#2f62c4'; shade = '#22498f'; vest = '#4a86ee'; }
+
+  // 近いほど細かく（0:遠い 1:中 2:近い）
+  const crowd = enemies.length > 30; // 敵が多いときは簡単な形にして軽くする
+  const lod = h > (liteMode ? 260 : crowd ? 260 : 120) ? 2 : h > (liteMode || crowd ? 150 : 45) ? 1 : 0, sides = lod === 2 && !crowd ? 8 : 4;
+  const s = Math.sin(en.facing), c = Math.cos(en.facing);
+  const dx = player.x - en.x, dz = player.z - en.z;
+  const cam = [dx * c - dz * s, player.eyeY, dx * s + dz * c]; // キャラから見たカメラ位置
+  const front = cam[2] > 0, faces = [];
+
+  const addFace = (pts, center, color, bias) => {
+    const [a, b, d] = pts;
+    let nx = (b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]);
+    let ny = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]);
+    let nz = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+    let mx = 0, my = 0, mz = 0;
+    pts.forEach(p => { mx += p[0] / pts.length; my += p[1] / pts.length; mz += p[2] / pts.length; });
+    if (nx * (mx - center[0]) + ny * (my - center[1]) + nz * (mz - center[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    if (nx * (cam[0] - mx) + ny * (cam[1] - my) + nz * (cam[2] - mz) <= 0) return; // 裏面
+    const len = Math.hypot(nx, ny, nz) || 1, wx = (nx * c + nz * s) / len, wz = (-nx * s + nz * c) / len;
+    const light = 0.78 + 0.28 * (ny / len) + 0.16 * wx - 0.1 * wz; // 上と右から光
+    faces.push({ pts, color: lit(color, light), d: Math.hypot(cam[0] - mx, cam[2] - mz, cam[1] - my) - bias });
+  };
+
+  // p0→p1 の角柱（r0, r1 は太さの半径）
+  const tube = (p0, p1, r0, r1, color, n = sides, bias = 0, flat = 1) => {
+    let ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
+    const L = Math.hypot(ax, ay, az) || 1; ax /= L; ay /= L; az /= L;
+    let ux, uy, uz;
+    if (Math.abs(ay) > 0.8) { ux = 1 - ax * ax; uy = -ax * ay; uz = -ax * az; } else { ux = -ax * ay; uy = 1 - ay * ay; uz = -az * ay; }
+    const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+    const vx = ay * uz - az * uy, vy = az * ux - ax * uz, vz = ax * uy - ay * ux;
+    const ring = (p, rad) => Array.from({ length: n }, (_, k) => {
+      const t = (k + 0.5) / n * Math.PI * 2, cu = Math.cos(t) * rad, cv = Math.sin(t) * rad * flat;
+      return [p[0] + ux * cu + vx * cv, p[1] + uy * cu + vy * cv, p[2] + uz * cu + vz * cv];
+    });
+    const A = ring(p0, r0), B = ring(p1, r1), mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2];
+    for (let k = 0; k < n; k++) addFace([A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]], mid, color, bias);
+    addFace(A, mid, color, bias); addFace(B, mid, color, bias);
+  };
+  const cube = (x, y, z, wx, hy, dz2, color, bias = 0) => {
+    const P = (i, j, k) => [x + i * wx / 2, y + j * hy / 2, z + k * dz2 / 2], m = [x, y, z];
+    [-1, 1].forEach(q => {
+      addFace([P(q, -1, -1), P(q, 1, -1), P(q, 1, 1), P(q, -1, 1)], m, color, bias);
+      addFace([P(-1, q, -1), P(1, q, -1), P(1, q, 1), P(-1, q, 1)], m, color, bias);
+      addFace([P(-1, -1, q), P(1, -1, q), P(1, 1, q), P(-1, 1, q)], m, color, bias);
+    });
+  };
+
+  const step = en.blind > 0 ? 0 : Math.sin(en.walk), bob = Math.abs(step) * 2;
+  const headColor = type === 'ninja' ? '#24242e' : type === 'robot' ? vest : skin;
+
+  if (lod === 0) { // 遠い敵は平らな形だけ
+    const sw = step * 7 * sc;
+    limb([[sx - 8 * sc, by - 70 * sc], [sx - 10 * sc - sw, by]], 12 * sc, pants);
+    limb([[sx + 8 * sc, by - 70 * sc], [sx + 10 * sc + sw, by]], 12 * sc, pants);
+    shape(cloth, [[sx - 22 * sc, by - 120 * sc], [sx + 22 * sc, by - 120 * sc], [sx + 16 * sc, by - 68 * sc], [sx - 16 * sc, by - 68 * sc]]);
+    oval(sx, by - 137 * sc, 12 * sc, 13 * sc, type === 'ninja' ? '#24242e' : skin);
+    oval(sx, by - 144 * sc, 14 * sc, 10 * sc, type === 'zombie' ? '#3b3226' : vest, Math.PI, Math.PI * 2);
+    limb([[sx - 10 * sc, by - 92 * sc], [sx + 18 * sc, by - 100 * sc]], 7 * sc, '#1b1d20');
+    en.gx = sx + 18 * sc; en.gy = by - 100 * sc;
+    if (en.muzzle > 0) oval(en.gx, en.gy, 12 * sc, 12 * sc, '#ffea00');
+    if (en.team === 'blue') shape('#4fc3f7', [[sx - 9, ty - 30 * sc], [sx + 9, ty - 30 * sc], [sx, ty - 30 * sc + 10]]);
+  } else {
+  // 脚
+  [-1, 1].forEach(d => {
+    const fz = step * d * 17, lift = Math.max(0, step * d) * 10;
+    const hip = [d * 9, 72 + bob, 0], knee = [d * 11, 40 + lift, fz * 0.45 + 2], foot = [d * 12, 8 + lift, fz];
+    if (lod === 0) { tube(hip, foot, 8, 6, pants); return; }
+    tube(hip, knee, 9, 7, pants); tube(knee, foot, 7, 5, pants);
+    cube(foot[0], 5 + lift, fz + 4, 12, 10, 20, '#332b23');
+    if (lod === 2) cube(knee[0], knee[1], knee[2] + 7, 10, 11, 5, '#2b2d31', front ? 3 : 0);
+  });
+  // 胴体
+  tube([0, 68 + bob, 0], [0, 90 + bob, 0], 16, 15, cloth, sides, 0, 0.65);
+  tube([0, 90 + bob, 0], [0, 121 + bob, 0], 16, 23, cloth, sides, 0, 0.6);
+  if (lod) {
+    cube(0, 102 + bob, 0, 33, 30, 27, vest, 5);
+    cube(0, 74 + bob, 0, 34, 7, 24, '#2a241c', 4);
+    if (front) { [-10, 0, 10].forEach(x => cube(x, 93 + bob, 15, 8, 12, 5, shade, 10)); if (lod === 2) cube(10, 112 + bob, 15, 6, 10, 4, '#1c1e21', 10); }
+    else cube(0, 103 + bob, -18, 24, 30, 12, shade, 8);
+  }
+  // 銃
+  const gy = 98 + bob;
+  cube(9, gy, 27, 7, 11, 34, '#2a2e33', 4);
+  tube([9, gy + 1, 44], [9, gy + 1, 64], 2.6, 2.6, '#181a1d', 4, 4);
+  if (lod) {
+    cube(9, gy - 2, 6, 6, 10, 14, '#23262a', 3);
+    tube([9, gy - 5, 31], [9, gy - 19, 36], 3.5, 3.5, '#1c1f22', 4, 3);
+    cube(9, gy + 9, 25, 5, 6, 10, '#101214', 5);
+  }
+  // 腕と手
+  [-1, 1].forEach(d => {
+    const sh = [d * 24, 117 + bob, 0];
+    const hand = d > 0 ? [11, gy - 6, 19] : [6, gy - 4, 37];
+    const el = [d > 0 ? 29 : -25, 96 + bob, d > 0 ? 4 : 17];
+    tube(sh, el, 7, 5.5, d > 0 ? shade : cloth); tube(el, hand, 5.5, 4, d > 0 ? shade : cloth);
+    if (lod) { cube(hand[0], hand[1], hand[2], 8, 8, 8, type === 'zombie' ? skin : '#2b2b26', 5); if (lod === 2) tube([d * 23, 114 + bob, 0], [d * 26, 122 + bob, 0], 9, 6, vest, sides, 3); }
+  });
+  // 首と頭
+  tube([0, 120 + bob, 0], [0, 127 + bob, 0], 6, 6, type === 'ninja' ? '#24242e' : skin, sides, 2);
+  if (type === 'robot') cube(0, 137 + bob, 0, 23, 22, 22, vest, 5);
+  else { tube([0, 125 + bob, 1], [0, 134 + bob, 1], 8, 12, headColor, sides, 5); tube([0, 134 + bob, 0], [0, 148 + bob, 0], 12, 10, headColor, sides, 5); }
+  if (front && lod) { // 顔
+    const eyeY = 138 + bob;
+    if (type === 'robot') cube(0, eyeY, 12, 19, 5, 2, '#ff3b30', 16);
+    else if (type === 'zombie') { [-5, 5].forEach(x => cube(x, eyeY, 11.5, 4.5, 4, 2, '#ff3b30', 16)); cube(0, 128 + bob, 10.5, 10, 4, 2, '#2b1a12', 16); }
+    else if (type === 'ninja') { cube(0, eyeY, 11, 18, 6, 2, skin, 16); [-4.5, 4.5].forEach(x => cube(x, eyeY, 12.3, 3, 2.5, 1, '#111111', 18)); }
+    else { cube(0, eyeY, 11.5, 19, 6, 3, '#1a2630', 16); cube(-5, eyeY + 1, 13.2, 5, 2, 1, '#8fdcff', 18); cube(0, 128 + bob, 9.5, 15, 8, 5, shade, 14); if (lod === 2) cube(0, 133 + bob, 13, 3.5, 6, 3, skin, 18); }
+  }
+  // かぶりもの
+  if (type === 'ninja') { tube([0, 143 + bob, 0], [0, 147 + bob, 0], 12.5, 12, '#b83a30', sides, 8); cube(-6, 141 + bob, -15, 4, 4, 14, '#b83a30', 2); }
+  else if (type === 'zombie') tube([0, 146 + bob, -1], [0, 152 + bob, -2], 10.5, 5, '#3b3226', sides, 8);
+  else if (type === 'robot') { tube([7, 148 + bob, -3], [9, 160 + bob, -3], 1.2, 1.2, '#444a52', 4, 6); cube(9, 161 + bob, -3, 5, 5, 5, '#ff3b30', 8); }
+  else {
+    tube([0, 143 + bob, -0.5], [0, 148 + bob, -0.5], 15, 14, vest, sides, 8);
+    tube([0, 148 + bob, -0.5], [0, 156 + bob, -1], 14, 6, vest, sides, 9);
+    if (type === 'gold') [-7, 0, 7].forEach(x => tube([x, 154 + bob, 2], [x, x ? 163 + bob : 167 + bob, 2], 3, 0.5, '#fff4b0', 4, 12));
+  }
+
+  // 影 → 奥の面から順に描く
+  const toScreen = p => {
+    const wx = en.x + p[0] * c + p[2] * s, wz = en.z - p[0] * s + p[2] * c, v = toCam(wx, p[1], wz);
+    return v.rz < 10 ? null : [cx + v.rx * fov / v.rz, cy - v.ry * fov / v.rz];
+  };
+  oval(sx, by, 30 * sc, 7 * sc, 'rgba(0,0,0,0.3)');
+  faces.sort((a, b) => b.d - a.d);
+  ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
+  for (const f of faces) {
+    const q = f.pts.map(toScreen);
+    if (q.includes(null)) continue;
+    ctx.beginPath(); q.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = f.color; ctx.fill(); ctx.strokeStyle = f.color; ctx.stroke();
+  }
+  const muzzle3 = toScreen([9, gy + 1, 66]);
+  if (muzzle3) {
+    en.gx = muzzle3[0]; en.gy = muzzle3[1];
+    if (en.muzzle > 0) { oval(en.gx, en.gy, 16 * sc, 16 * sc, '#ffea00'); oval(en.gx, en.gy, 7 * sc, 7 * sc, '#ffffff'); }
+  }
+  if (en.team === 'blue') shape('#4fc3f7', [[sx - 9, ty - 30 * sc], [sx + 9, ty - 30 * sc], [sx, ty - 30 * sc + 10]]); // 味方マーク
+  }
+
+  if (en.hp < (en.maxHp || BOT_MAX_HP) && w > 12) {
+    ctx.fillStyle = '#000'; ctx.fillRect(sx - w * 0.5, ty - 14 * sc, w, 6 * sc);
+    ctx.fillStyle = '#2ecc71'; ctx.fillRect(sx - w * 0.5, ty - 14 * sc, w * (en.hp / (en.maxHp || BOT_MAX_HP)), 6 * sc);
+  }
+  if (en.blind > 0) {
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.max(14, Math.floor(24 * sc))}px sans-serif`;
+    ctx.fillText('★', sx - 10 * sc, ty - 22 * sc);
+  }
+}
+
+initGame();
+
+const STEP = 1000 / 60;
+let lastTime = performance.now(), acc = 0;
+
+function loop(now = performance.now()) {
+  requestAnimationFrame(loop);
+  acc = Math.min(acc + Math.max(0, now - lastTime), STEP * 2);
+  lastTime = now;
+  if (acc < STEP - 1) return; // 高リフレッシュレートでも速さを同じにする
+  acc -= STEP;
+  if (!started) { drawLobby(); return; }
+  if (isPaused) return;
+  if (freeze > 0) { freeze--; return; }
+
+  if (feverT > 0) playBgm();
+  if (reloadT > 0 && --reloadT === 0) { ammo = maxAmmoOf(currentWep); isReloading = false; updateUI(); }
+
+  if (stormRadius > 260) {
+    stormRadius -= brMode ? 0.95 : 0.45;
+    if (Math.floor(stormRadius) % 15 === 0) document.getElementById('storm-rad').textContent = Math.floor(stormRadius);
+  }
+
+  const pDistCenter = Math.hypot(player.x, player.z);
+  const inStorm = pDistCenter > stormRadius;
+  if (++stormTick >= 60) {
+    stormTick = 0;
+    if (inStorm && !gameOver) {
+      hp -= 5; dmgFlash = 0.35; updateUI();
+      showHit('ストーム内！安全地帯へ急げ！', '#d980fa');
+      if (hp <= 0) { die(`ストームに飲まれた… 順位: ${enemies.length + 1}位 / キル数: ${kills}`); return; }
+    }
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      if (Math.hypot(enemies[i].x, enemies[i].z) > stormRadius) {
+        enemies[i].hp -= 12;
+        if (enemies[i].hp <= 0) killEnemy(enemies[i], false);
+      }
+    }
+  }
+
+  if (healCast > 0) {
+    healCast--;
+    healTextEl.textContent = `回復キット使用中... ${(healCast / 60).toFixed(1)}秒（移動・射撃不可）`;
+    healBarFill.style.width = `${((HEAL_DURATION - healCast) / HEAL_DURATION) * 100}%`;
+    if (healCast <= 0) {
+      healCastEl.style.display = 'none'; hp = Math.min(100, hp + 25); healFlash = 0.35;
+      updateUI(); showHit('HP +25 回復完了！', '#2ecc71');
+    }
+  }
+
+  if (shootCd > 0) shootCd--;
+  if (hurtT > 0) hurtT--;
+  if (teamMode && !gameOver && --teamT <= 0) endTeamMatch();
+  if (respawnT > 0 && !gameOver && --respawnT === 0) respawnPlayer();
+  if (teamMode) for (let i = teamDead.length - 1; i >= 0; i--) if (--teamDead[i].t <= 0) spawnBot(teamDead.splice(i, 1)[0].team);
+  if (isCod()) codUpdate();
+  if (safeT > 0 && drop <= 0) safeT--;
+  if (drop > 0) { // パラシュート降下
+    drop = Math.max(0, drop - 3); player.eyeY = 110 + drop;
+    if (drop === 0) { const s = safePos(player.x, player.z); player.x = s.x; player.z = s.z; showHit('着地！宝箱を探せ！', '#ffd32a'); safeT = SAFE_FRAMES; }
+  }
+  if (isMouseDown && WEAPONS[currentWep].auto && healCast <= 0) fireWeapon();
+
+  if (lastRawX !== null && document.pointerLockElement !== canvas) {
+    const zf = isZoomed ? 0.45 : 1.0;
+    if (lastRawX <= canvas.width * 0.04) player.angle -= 0.035 * sensitivity * zf;
+    else if (lastRawX >= canvas.width * 0.96) player.angle += 0.035 * sensitivity * zf;
+  }
+
+  let moving = false;
+  if (healCast <= 0 && respawnT <= 0) {
+    let f = (move.up ? 1 : 0) - (move.down ? 1 : 0), r = (move.right ? 1 : 0) - (move.left ? 1 : 0);
+    if (f !== 0 || r !== 0) {
+      moving = true;
+      const len = Math.hypot(f, r); f /= len; r /= len;
+      const s = Math.sin(player.angle), c = Math.cos(player.angle), spd = drop > 0 ? 12 : isZoomed ? player.speed * 0.55 : player.speed * (isCod() && sprint && f > 0 ? 1.55 : 1);
+      const vx = (s * f + c * r) * spd, vz = (c * f - s * r) * spd;
+      if (drop > 0 ? Math.abs(player.x + vx) < MAP_LIMIT - 100 : !hitBld(player.x + vx, player.z, 35)) player.x += vx;
+      if (drop > 0 ? Math.abs(player.z + vz) < MAP_LIMIT - 100 : !hitBld(player.x, player.z + vz, 35)) player.z += vz;
+    }
+  }
+
+  chests.forEach(ch => {
+    if (drop <= 0 && !ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 85) {
+      ch.opened = true;
+      if (brMode) { openLoot(); return; }
+      if (Math.random() < 0.4) { items.push({ x: ch.x, z: ch.z, bob: 0 }); showHit('宝箱から回復キットが出た！', '#ffd32a'); }
+      else showHit('宝箱は空っぽだった…', '#bdc3c7');
+    }
+  });
+
+  for (let i = items.length - 1; i >= 0; i--) {
+    items[i].bob += 0.08;
+    if (Math.hypot(player.x - items[i].x, player.z - items[i].z) < 75) {
+      const it = items.splice(i, 1)[0];
+      if (it.loot) openLoot();
+      else { medkits++; updateUI(); showHit('回復キットを拾った！', '#2ecc71'); }
+    }
+  }
+
+  if (recoil > 0) recoil *= 0.8;
+  if (muzzle > 0) muzzle--;
+  if (smokeTimer > 0) smokeTimer--;
+  if (dmgFlash > 0) dmgFlash -= 0.03;
+  if (healFlash > 0) healFlash -= 0.025;
+
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const fov = isZoomed ? (currentWep === 1 ? 1450 : 880) : 560;
+  const hz = cy + player.pitch * fov;
+
+  ctx.save();
+  if (shake > 0.5) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.82; }
+  const sky = ctx.createLinearGradient(0, 0, 0, hz);
+  sky.addColorStop(0, isCod() ? '#66788a' : '#4da6ff');
+  sky.addColorStop(1, isCod() ? '#cfc8b4' : '#cbe8ff');
+  let skyFill = sky;
+  if (feverT > 0) { // ボーナスタイム中は虹色の空（ゆっくり流れる）
+    skyFill = ctx.createLinearGradient(0, 0, canvas.width, 0);
+    const shift = (performance.now() / 20) % 360;
+    for (let i = 0; i <= 6; i++) skyFill.addColorStop(i / 6, `hsl(${(i * 60 + shift) % 360},95%,62%)`);
+  }
+  ctx.fillStyle = teamMode ? '#6f6a62' : skyFill; // 建物の中は天井
+  ctx.fillRect(0, 0, canvas.width, Math.max(0, hz));
+
+  const ground = ctx.createLinearGradient(0, hz, 0, Math.max(hz + 1, canvas.height));
+  ground.addColorStop(0, brMode ? '#b59a6e' : isCod() ? '#8b8568' : '#4cd137');
+  ground.addColorStop(1, brMode ? '#c49a58' : isCod() ? '#555238' : '#44bd32');
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, hz, canvas.width, Math.max(0, canvas.height - hz));
+
+  if (teamMode) { ctx.fillStyle = '#8a8378'; ctx.fillRect(0, hz, canvas.width, Math.max(0, canvas.height - hz)); drawTeamRoom(fov, cx, hz); }
+  if (brMode) drawGround(fov, cx, hz);
+  const list = [];
+  const inside = houses.find(h => Math.abs(player.x - h.x) < HOUSE_W / 2 && Math.abs(player.z - h.z) < HOUSE_D / 2);
+  buildings.forEach(b => {
+    const { rx, rz } = toCam(b.x, 0, b.z);
+    // 画面の外は描かない
+    if (b.house && Math.hypot(b.house.x - player.x, b.house.z - player.z) > HOUSE_LOD) return;
+    if (rz > -Math.max(b.w, b.d) && rz < VIEW && Math.abs(rx) < Math.max(0, rz) * canvas.width / fov * 0.75 + 450) list.push({ t: 'b', rz, o: b });
+  });
+  decor.forEach(o => { const { rz } = toCam(o.x, 0, o.z); if (rz > -200 && rz < HOUSE_LOD) list.push({ t: 'd', rz, o }); });
+  houses.forEach(h => {
+    if (h === inside && player.eyeY <= WALL_H) return;
+    const { rx, rz } = toCam(h.x, 0, h.z);
+    if (rz < -400 || rz > VIEW || Math.abs(rx) > Math.max(0, rz) * canvas.width / fov * 0.75 + 800) return;
+    // 一番手前の角の奥行きで並べる（壁より後に描く）
+    const near = Math.min(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a, b]) => toCam(h.x + a * HOUSE_W / 2, 0, h.z + b * HOUSE_D / 2).rz));
+    list.push({ t: 'r', rz: near - 15, o: h });
+  });
+  chests.forEach(ch => { const { rz } = toCam(ch.x, 0, ch.z); if (rz > 20 && rz < 5000) list.push({ t: 'c', rz, o: ch }); });
+  items.forEach(it => { const { rz } = toCam(it.x, 0, it.z); if (rz > 20 && rz < 5000) list.push({ t: 'i', rz, o: it }); });
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const en = enemies[i];
+    if (en.muzzle > 0) en.muzzle--;
+    en.walk += 0.22;
+    if (!teamMode && hitBld(en.x, en.z, 55)) { const s = safePos(en.x, en.z); en.x = s.x; en.z = s.z; }
+
+    if (teamMode) teamAI(en);
+    else if (feverT > 0) rush(en);
+    else if (en.blind > 0) en.blind--;
+    else {
+      const d = Math.hypot(player.x - en.x, player.z - en.z);
+      const see = drop <= 0 && safeT <= 0 && d < 2400 && hasLOS(en.x, en.z, player.x, player.z);
+      const enOutStorm = Math.hypot(en.x, en.z) > stormRadius - 80;
+
+      if (--en.aiT <= 0) {
+        en.aiT = 25 + Math.floor(Math.random() * 35);
+        en.strafe = Math.random() < 0.5 ? 1 : -1;
+        if (!see) en.moveAng += (Math.random() - 0.5) * 1.8;
+      }
+      // 撃たれたbotは気づいて追いかけてくる
+      if (!see && drop <= 0 && safeT <= 0 && en.hp < BOT_MAX_HP && d < 2200) en.moveAng = Math.atan2(player.x - en.x, player.z - en.z);
+      if (enOutStorm && !see) {
+        const toCenter = Math.atan2(-en.x, -en.z);
+        en.facing = toCenter;
+        const vx = Math.sin(toCenter) * 3.1, vz = Math.cos(toCenter) * 3.1;
+        if (!hitBld(en.x + vx, en.z, 60)) en.x += vx;
+        if (!hitBld(en.x, en.z + vz, 60)) en.z += vz;
+      } else if (see) {
+        const ang = Math.atan2(player.x - en.x, player.z - en.z);
+        en.facing = ang;
+        const fSpd = d > 260 ? 3.4 : (d < 160 ? -2.5 : 0.6), sSpd = (en.hp < BOT_MAX_HP ? 5.6 : 4.5) * en.strafe;
+        const vx = Math.sin(ang) * fSpd + Math.cos(ang) * sSpd, vz = Math.cos(ang) * fSpd - Math.sin(ang) * sSpd;
+        if (!hitBld(en.x + vx, en.z, 60)) en.x += vx; else en.strafe *= -1;
+        if (!hitBld(en.x, en.z + vz, 60)) en.z += vz; else en.strafe *= -1;
+      } else {
+        en.facing = en.moveAng;
+        const vx = Math.sin(en.moveAng) * 2.8, vz = Math.cos(en.moveAng) * 2.8;
+        let blk = false;
+        if (!hitBld(en.x + vx, en.z, 60)) en.x += vx; else blk = true;
+        if (!hitBld(en.x, en.z + vz, 60)) en.z += vz; else blk = true;
+        if (blk) { en.moveAng += (Math.random() * 1.6 + 0.9) * en.strafe; en.aiT = 20; }
+      }
+
+      if (see && smokeTimer <= 0 && --en.shootT <= 0) {
+        en.shootT = 52 + Math.random() * 45; en.muzzle = 8;
+        const hit = Math.random() < Math.max(0.42, 0.92 - d / 3200); // 近いほど当たる
+        if (en.vis) tracers.push({ x1: en.gx || en.sx, y1: en.gy || (en.ty + en.by) / 2, x2: cx + (Math.random() - 0.5) * (hit ? 90 : 700), y2: cy + (Math.random() - 0.5) * (hit ? 90 : 400), col: '#ff4655', life: 8 });
+        if (hit && hurtT <= 0) { const blocked = Math.min(shield, 13); shield -= blocked; hp -= 13 - blocked; hurtT = 20; dmgFlash = 0.45; updateUI(); } // 一斉射撃でも即死しない
+        if (hp <= 0 && !gameOver) { die(`順位: ${enemies.length + 1}位 / キル数: ${kills}`); break; }
+      }
+
+      if (--en.fightT <= 0 && enemies.length > 2) {
+        en.fightT = 2400 + Math.random() * 3600;
+        const oi = Math.floor(Math.random() * enemies.length);
+        if (oi !== i) {
+          en.muzzle = 8; const tg = enemies[oi];
+          if (en.vis && tg.vis) tracers.push({ x1: en.gx || en.sx, y1: en.gy || en.ty, x2: tg.sx, y2: (tg.ty + tg.by) / 2, col: '#ffd32a', life: 8 });
+          killEnemy(tg, false);
+          if (oi < i) i--;
+        }
+      }
+    }
+    const { rx, rz } = toCam(en.x, 0, en.z);
+    en.rx = rx; en.dist = rz; en.vis = rz > 30 && rz < VIEW;
+    if (en.vis) list.push({ t: 'e', rz, o: en });
+  }
+
+  list.sort((a, b) => b.rz - a.rz);
+  list.forEach(it => {
+    if (it.t === 'b') drawBuilding(it.o, fov, cx, hz);
+    else if (it.t === 'd') drawBox(it.o.x, it.o.y, it.o.z, it.o.w, it.o.h, it.o.d, 0, { f: it.o.color, s: it.o.color, t: '#8e3f33', st: '#6d5a48' }, fov, cx, hz);
+    else if (it.t === 'r') drawRoof(it.o, fov, cx, hz);
+    else if (it.t === 'c') {
+      drawChest(it.o, fov, cx, hz);
+    } else if (it.t === 'i' && it.o.loot) { // 敵の落とし物（光の柱つき）
+      drawBox(it.o.x, 0, it.o.z, 7, 190, 7, 0, { f: 'rgba(190,120,255,0.55)', s: 'rgba(190,120,255,0.4)', t: '#fff', st: 'rgba(0,0,0,0)' }, fov, cx, hz);
+      drawBox(it.o.x, 18 + Math.sin(it.o.bob) * 8, it.o.z, 34, 26, 34, it.o.bob, { f: '#a55eea', s: '#8854d0', t: '#f9ca24', st: '#fff' }, fov, cx, hz);
+    } else if (it.t === 'i') {
+      drawBox(it.o.x, 15 + Math.sin(it.o.bob) * 8, it.o.z, 30, 30, 30, it.o.bob, { f: '#fff', s: '#dfe6e9', t: '#2ecc71', st: '#2ecc71' }, fov, cx, hz);
+    } else drawEnemy(it.o, fov, cx, hz);
+  });
+
+  if (inside && player.eyeY <= WALL_H) drawCeiling(inside, fov, cx, hz);
+  else if (!teamMode) drawStormWall3D(fov, cx, hz);
+
+  for (let i = tracers.length - 1; i >= 0; i--) {
+    const t = tracers[i];
+    ctx.strokeStyle = t.col; ctx.lineWidth = t.life * 0.6;
+    ctx.beginPath(); ctx.moveTo(t.x1, t.y1); ctx.lineTo(t.x2, t.y2); ctx.stroke();
+    if (--t.life <= 0) tracers.splice(i, 1);
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.8;
+    ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, p.size || 6, p.size || 6);
+    if (--p.life <= 0) particles.splice(i, 1);
+  }
+  if (smokeTimer > 0) { ctx.fillStyle = 'rgba(142, 68, 173, 0.78)'; ctx.beginPath(); ctx.arc(cx, cy, 230, 0, Math.PI * 2); ctx.fill(); }
+
+  if (inStorm) {
+    ctx.fillStyle = 'rgba(142, 68, 173, 0.28)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  ctx.restore();
+
+  const wep = WEAPONS[currentWep];
+  if (healCast <= 0 && drop <= 0 && respawnT <= 0) {
+    if (isZoomed && currentWep === 1) {
+      ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.beginPath();
+      ctx.rect(0, 0, canvas.width, canvas.height); ctx.arc(cx, cy, Math.min(cx, cy) * 0.78, 0, Math.PI * 2, true); ctx.fill();
+      ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 1.5; ctx.beginPath();
+      ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height); ctx.stroke();
+    } else if (isCod() || teamMode) {
+      drawViewModel(cx, cy);
+    } else {
+      const gx = canvas.width * 0.62, gy = canvas.height - wep.gh + 10 + recoil;
+      if (muzzle > 0) { ctx.fillStyle = '#ffea00'; ctx.beginPath(); ctx.arc(gx + wep.gw * 0.5, gy, 35, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#1e272e'; ctx.fillRect(gx, gy, wep.gw, wep.gh);
+      ctx.fillStyle = wep.color; ctx.fillRect(gx + 12, gy + 20, wep.gw - 24, 12);
+    }
+  }
+
+  if (dmgFlash > 0) { ctx.fillStyle = `rgba(255,0,0,${dmgFlash})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  if (healFlash > 0) { ctx.fillStyle = `rgba(46,204,113,${healFlash})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+
+  const mmR = 56, mmX = canvas.width - mmR - 20, mmY = 125 + mmR, scM = mmR / (brMode ? 6400 : teamMode ? 1500 : 2400);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(mmX, mmY, mmR, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(15,25,35,0.82)'; ctx.fillRect(mmX - mmR, mmY - mmR, mmR * 2, mmR * 2);
+
+  const cCam = toCam(0, 0, 0);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(mmX + cCam.rx * scM, mmY - cCam.rz * scM, stormRadius * scM, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  buildings.forEach(b => {
+    const { rx, rz } = toCam(b.x, 0, b.z), bx = mmX + rx * scM, by = mmY - rz * scM;
+    ctx.fillRect(bx - Math.max(2, b.w * scM) / 2, by - Math.max(2, b.d * scM) / 2, Math.max(2, b.w * scM), Math.max(2, b.d * scM));
+  });
+  chests.forEach(ch => {
+    if (ch.opened) return;
+    const { rx, rz } = toCam(ch.x, 0, ch.z);
+    ctx.fillStyle = '#ffd32a'; ctx.fillRect(mmX + rx * scM - 2, mmY - rz * scM - 2, 4, 4);
+  });
+  items.forEach(it => {
+    const { rx, rz } = toCam(it.x, 0, it.z);
+    ctx.fillStyle = '#2ecc71'; ctx.fillRect(mmX + rx * scM - 2, mmY - rz * scM - 2, 4, 4);
+  });
+  enemies.forEach(en => {
+    if ((isCod() && uavT <= 0 && en.muzzle <= 0) || (teamMode && en.team === 'red' && en.muzzle <= 0)) return; // 撃った敵と偵察機中だけ表示
+    const { rx, rz } = toCam(en.x, 0, en.z);
+    ctx.fillStyle = en.team === 'blue' ? '#4fc3f7' : '#ff4655'; ctx.fillRect(mmX + rx * scM - 2, mmY - rz * scM - 2, 4, 4);
+  });
+  ctx.restore();
+
+  ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(mmX, mmY, mmR, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#00ffcc'; ctx.beginPath(); ctx.moveTo(mmX, mmY - 5); ctx.lineTo(mmX - 4, mmY + 4); ctx.lineTo(mmX + 4, mmY + 4); ctx.closePath(); ctx.fill();
+
+  if (healCast <= 0 && respawnT <= 0 && !(isCod() && isZoomed && currentWep !== 1)) {
+    const sp = isZoomed ? 4 : currentWep === 1 ? (moving ? 90 : 60) : (currentWep === 2 ? 26 : (moving ? 20 : 8)), cyH = cy - recoil * 0.4;
+    ctx.strokeStyle = isZoomed ? '#ffd32a' : wep.color; ctx.lineWidth = 2.5; ctx.beginPath();
+    ctx.moveTo(cx - sp - 10, cyH); ctx.lineTo(cx - sp, cyH);
+    ctx.moveTo(cx + sp, cyH); ctx.lineTo(cx + sp + 10, cyH);
+    ctx.moveTo(cx, cyH - sp - 10); ctx.lineTo(cx, cyH - sp);
+    ctx.moveTo(cx, cyH + sp); ctx.lineTo(cx, cyH + sp + 10);
+    ctx.stroke();
+  }
+
+  if (isCod()) drawCodHud(cx);
+  if (respawnT > 0) {
+    ctx.save(); ctx.fillStyle = 'rgba(60,0,10,0.6)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = '#000';
+    [['やられた！', 44, -40, '#ff4655'], [`復活まで ${Math.ceil(respawnT / 60)}`, 32, 20, '#fff']].forEach(([t, size, dy, c]) => {
+      ctx.font = `bold ${size}px sans-serif`; ctx.fillStyle = c; ctx.strokeText(t, cx, cy + dy); ctx.fillText(t, cx, cy + dy);
+    });
+    ctx.restore();
+  }
+  if (teamMode) {
+    ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 30px sans-serif'; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+    [[`青 ${teamScore.blue}`, cx - 80, '#4fc3f7'], [`⏱ ${Math.floor(Math.ceil(teamT / 60) / 60)}:${String(Math.ceil(teamT / 60) % 60).padStart(2, '0')}`, cx, '#fff'], [`${teamScore.red} 赤`, cx + 80, '#ff6b78']].forEach(([t, x, c], i) => {
+      ctx.font = i === 1 ? 'bold 20px sans-serif' : 'bold 30px sans-serif'; ctx.fillStyle = c; ctx.strokeText(t, x, 40); ctx.fillText(t, x, 40);
+    });
+    ctx.restore();
+  }
+  if (streakT > 0) streakT--;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000';
+  if (hitMark > 0) {
+    hitMark--;
+    ctx.strokeStyle = hitHead ? '#ff4655' : '#fff'; ctx.lineWidth = 4; ctx.beginPath();
+    [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([a, b]) => { ctx.moveTo(cx + a * 8, cy + b * 8); ctx.lineTo(cx + a * 20, cy + b * 20); });
+    ctx.stroke(); ctx.strokeStyle = '#000';
+  }
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const p = popups[i]; p.y -= 1.5;
+    ctx.font = `bold ${p.size || (p.head ? 34 : 22)}px sans-serif`; ctx.lineWidth = 4;
+    ctx.fillStyle = p.col || (p.head ? '#ffd32a' : '#fff');
+    ctx.strokeText(p.txt, p.x, p.y); ctx.fillText(p.txt, p.x, p.y);
+    if (--p.life <= 0) popups.splice(i, 1);
+  }
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const g = rings[i]; g.r += 16;
+    ctx.strokeStyle = `rgba(255,255,255,${g.life / 18})`; ctx.lineWidth = g.life * 0.7;
+    ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.stroke();
+    if (--g.life <= 0) rings.splice(i, 1);
+  }
+  ctx.strokeStyle = '#000';
+  if (feverT > 0) {
+    if (--feverT === 0) { // 終了直後は敵が全員4秒気絶
+      enemies.forEach(en => en.blind = 240);
+      showHit('敵が気絶した！今のうちに倒せ！', '#ffd32a');
+    }
+    const hue = (performance.now() / 5) % 360;
+    ctx.save();
+    ctx.strokeStyle = `hsl(${hue},100%,55%)`; ctx.lineWidth = 18; ctx.globalAlpha = 0.75;
+    ctx.strokeRect(9, 9, canvas.width - 18, canvas.height - 18);
+    ctx.restore();
+    ctx.font = 'bold italic 40px sans-serif'; ctx.lineWidth = 6; ctx.fillStyle = `hsl(${hue},100%,65%)`;
+    ctx.strokeText('🔥 FEVER 🔥', cx, 60); ctx.fillText('🔥 FEVER 🔥', cx, 60);
+    ctx.fillRect(cx - 120, 72, 240 * (feverT / FEVER_FRAMES), 8);
+  }
+  if (brMode) {
+    ctx.textAlign = 'center'; ctx.font = 'bold 18px sans-serif'; ctx.lineWidth = 4; ctx.fillStyle = '#fff';
+    const area = inside ? '📍 街（家の中）' : player.x < 0 ? '📍 荒野' : '📍 街';
+    ctx.strokeText(area, cx, 138); ctx.fillText(area, cx, 138);
+  }
+  if (drop > 0) {
+    ctx.font = 'bold 30px sans-serif'; ctx.lineWidth = 6; ctx.fillStyle = '#fff';
+    const msg = `🪂 降下中… ${Math.ceil(drop / 10)}m（WASDで移動）`;
+    ctx.strokeText(msg, cx, cy - 140); ctx.fillText(msg, cx, cy - 140);
+  }
+  if (safeT > 0) {
+    ctx.font = 'bold 22px sans-serif'; ctx.lineWidth = 5; ctx.fillStyle = '#4fc3f7';
+    const msg = `🛡 敵に狙われない：あと${Math.ceil(safeT / 60)}秒`;
+    ctx.strokeText(msg, cx, 170); ctx.fillText(msg, cx, 170);
+  }
+  shownScore += Math.ceil((score - shownScore) * 0.15);
+  ctx.font = 'bold 26px sans-serif'; ctx.lineWidth = 5; ctx.fillStyle = '#ffd32a';
+  ctx.strokeText(`SCORE ${shownScore}`, cx, 110); ctx.fillText(`SCORE ${shownScore}`, cx, 110);
+  if (bannerT > 0) {
+    bannerT--;
+    ctx.font = `bold italic ${44 + Math.max(0, bannerT - 65) * 4}px sans-serif`; ctx.lineWidth = 7;
+    ctx.fillStyle = streak > 1 ? '#ffd32a' : '#ff4655';
+    ctx.strokeText(banner, cx, cy - 90); ctx.fillText(banner, cx, cy - 90);
+  }
+  ctx.restore();
+}
+loop();
+</script>
+</body>
+</html>
