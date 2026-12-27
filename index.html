@@ -49,9 +49,22 @@
     .lb-play { width: 190px; right: 8px; bottom: 8px; }
     #play-btn { font-size: 20px; padding: 12px; }
   }
-  #settings-btn { position: absolute; top: 14px; right: 16px; width: 52px; height: 52px; font-size: 28px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.35); background: rgba(8,20,60,0.8); cursor: pointer; }
+  #avatar-btn { position: absolute; top: 14px; right: 16px; width: 72px; height: 72px; padding: 0; border-radius: 50%; border: 3px solid #ffd32a; background: #10245e; overflow: hidden; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.5); }
+  #avatar { display: block; width: 100%; height: 100%; }
+  #avatar-menu { position: absolute; top: 96px; right: 16px; display: none; width: 170px; flex-direction: column; gap: 8px; z-index: 4; }
+  .num-box { background: rgba(8,20,60,0.9); border: 2px solid #ffd32a; border-radius: 10px; padding: 6px 12px; font-size: 12px; text-align: center; }
+  .num-box b { display: block; font-size: 26px; letter-spacing: 3px; color: #ffd32a; user-select: text; }
+  #online-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 6; overflow: auto; }
+  #friend-num { width: 100%; box-sizing: border-box; font-size: 22px; text-align: center; padding: 8px; border-radius: 6px; border: 2px solid #00ffcc; }
   #settings-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 5; }
   #settings-panel .lb-mode { width: 100%; }
+  #shop-btn { position: absolute; left: 16px; top: 376px; width: 214px; padding: 10px; font-size: 18px; font-weight: bold; color: #fff; background: #c0306a; border: 2px solid #ffd32a; border-radius: 10px; cursor: pointer; }
+  #shop-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 6; }
+  .shop-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .shop-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,0.08); border-radius: 8px; padding: 6px 10px; }
+  .shop-row small { display: block; opacity: 0.8; }
+  .shop-row .btn { min-width: 96px; white-space: nowrap; }
+  @media (max-width: 700px) { #shop-btn { width: 138px; font-size: 14px; top: 360px; } }
 </style>
 </head>
 <body oncontextmenu="return false;">
@@ -126,7 +139,30 @@
     <b>ロッカー（敵の姿）</b>
     <div id="skin-list"></div>
   </div>
-  <button id="settings-btn" title="設定">⚙️</button>
+  <button id="avatar-btn" title="メニュー"><canvas id="avatar" width="128" height="128"></canvas></button>
+  <div id="avatar-menu">
+    <div class="num-box">あなたの番号<b id="menu-num"></b></div>
+    <button class="lb-mode" id="online-btn">🌐 オンライン</button>
+    <button class="lb-mode" id="settings-btn">⚙️ 設定</button>
+  </div>
+  <div id="online-panel">
+    <div class="menu-card">
+      <h2 style="margin:0;">🌐 オンライン対戦（4人まで）</h2>
+      <div class="num-box">あなたの番号<b id="my-num"></b></div>
+      <div id="party-list" style="white-space:pre-line;font-weight:bold;text-align:center;"></div>
+      <div id="incoming" style="display:none;flex-direction:column;gap:8px;align-items:center;">
+        <div id="incoming-text"></div>
+        <button class="menu-btn" id="accept-btn">許可する</button>
+        <button class="menu-btn sec" id="reject-btn">ことわる</button>
+      </div>
+      <input id="friend-num" inputmode="numeric" maxlength="7" placeholder="相手の7桁の番号" autocomplete="off">
+      <button class="menu-btn" id="connect-btn">接続する</button>
+      <div id="net-status" style="font-size:13px;max-width:270px;text-align:center;"></div>
+      <div style="font-size:11px;opacity:0.8;max-width:270px;">番号はリアルで知っている友だちにだけ教えてね（直接つなぐのでIPアドレスが伝わることがあります）</div>
+      <button class="menu-btn sec" id="disconnect-btn" style="display:none;">切断する</button>
+      <button class="menu-btn sec" id="online-close">閉じる</button>
+    </div>
+  </div>
   <div id="settings-panel">
     <div class="menu-card">
       <h2 style="margin:0;">⚙️ 設定</h2>
@@ -134,6 +170,16 @@
       <button class="lb-mode" id="q-high">✨ きれい<small>遠くまで表示・細かい描き込み</small></button>
       <button class="lb-mode" id="q-lite">🚀 軽量化<small>表示距離と描き込みを減らして軽くする</small></button>
       <button class="menu-btn" id="settings-close">閉じる</button>
+    </div>
+  </div>
+  <button id="shop-btn">🛒 ショップ</button>
+  <div id="shop-panel">
+    <div class="menu-card" style="max-height:88vh;overflow:auto;width:min(420px,92vw);">
+      <h2 style="margin:0;">🛒 ショップ</h2>
+      <div id="wallet" style="font-weight:bold;color:#ffd32a;"></div>
+      <b>武器（1番の枠に装備）</b><div id="gun-list" class="shop-list"></div>
+      <b>銃の色</b><div id="color-list" class="shop-list"></div>
+      <button class="menu-btn sec" id="shop-close">閉じる</button>
     </div>
   </div>
   <div class="lb-play">
@@ -652,7 +698,7 @@ function drawViewModel(cx, cy) {
   if (ads) {
     ctx.translate(cx, cy + recoil * 0.5);
     ctx.scale(u, u);
-    poly('#1a1d20', [[-55, 62], [55, 62], [92, 420], [-92, 420]]);           // 本体の上面
+    poly(gunPaint('#1a1d20'), [[-55, 62], [55, 62], [92, 420], [-92, 420]]);           // 本体の上面
     poly('#2b3035', [[-22, 62], [22, 62], [30, 420], [-30, 420]]);           // レール
     for (let y = 90; y < 400; y += 34) box2(-26, y, 52, 9, '#0d0f11');
     ctx.strokeStyle = '#121416'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke(); // 照準器の枠
@@ -664,11 +710,11 @@ function drawViewModel(cx, cy) {
     ctx.scale(u, u);
     if (sprint && moving) { ctx.rotate(-0.35); ctx.translate(-40, 120); }
     part(-30, 70, 130, -215, -90, 66, '#4a5232', true);                       // 右腕
-    poly('#22262a', [[-175, -40], [-70, 40], [-120, 110], [-200, 20]]);      // ストック
-    poly('#2f353b', [[-330, -175], [-305, -205], [-150, -90], [-185, -35]]); // 本体
+    poly(gunPaint('#22262a'), [[-175, -40], [-70, 40], [-120, 110], [-200, 20]]);      // ストック
+    poly(gunPaint('#2f353b'), [[-330, -175], [-305, -205], [-150, -90], [-185, -35]]); // 本体
     poly('#1b1e22', [[-305, -205], [-283, -208], [-130, -95], [-150, -90]]); // 上面
     poly('#14171a', [[-262, -110], [-222, -80], [-255, -5], [-300, -30]]);   // 弾倉
-    poly(sg ? '#6b4527' : '#3b424a', [[-405, -235], [-388, -258], [-305, -205], [-330, -175]]); // ハンドガード
+    poly(gunPaint(sg ? '#6b4527' : '#3b424a'), [[-405, -235], [-388, -258], [-305, -205], [-330, -175]]); // ハンドガード
     part(-395, -248, sg ? 24 : 16, sr ? -505 : -455, sr ? -322 : -290, sg ? 20 : 10, '#111315', false); // 銃身
     poly('#0f1113', [[-275, -225], [-258, -250], [-205, -212], [-218, -186]]); // 照準器
     if (sr) part(-290, -240, 34, -190, -170, 30, '#0d0f11', true);
@@ -709,7 +755,7 @@ function drawCodHud(cx) {
 }
 
 // ===== チーム戦（大きな建物の中） =====
-let teamMode = false, teamDead = [];
+let teamMode = false, teamDead = [], online = false, myTeam = 'blue', nidSeq = 0;
 const teamScore = { blue: 0, red: 0 }, TEAM_TIME = 180 * 60, TEAM_SIZE = 5, RED_HP = 140;
 let teamT = TEAM_TIME, respawnT = 0;
 const RESPAWN_FRAMES = 180;
@@ -720,7 +766,7 @@ function downPlayer() {
   tone(300, 60, 0.6, 0.25, 'sawtooth');
 }
 function respawnPlayer() {
-  hp = 100; player.x = 0; player.z = -1150; player.angle = player.pitch = 0;
+  hp = 100; player.x = 0; player.z = myTeam === 'red' ? 1150 : -1150; player.angle = myTeam === 'red' ? Math.PI : 0; player.pitch = 0;
   WEAPONS.forEach((w, i) => mags[i] = w.maxAmmo); ammo = mags[currentWep];
   safeT = 120; updateUI(); showHit('復活！', '#4fc3f7');
 }
@@ -771,8 +817,8 @@ function nextStep(x, z, gx, gz) {
 function spawnBot(team) {
   const e = makeEnemy((Math.random() - 0.5) * 1600, (team === 'blue' ? -1 : 1) * (1060 + Math.random() * 160));
   e.team = team; e.facing = e.moveAng = team === 'blue' ? 0 : Math.PI;
-  e.safe = 90; e.pathT = 0; e.goal = null;
-  if (team === 'red') e.hp = e.maxHp = RED_HP;
+  e.safe = 90; e.pathT = 0; e.goal = null; e.nid = ++nidSeq;
+  if (team === 'red' && !online) e.hp = e.maxHp = RED_HP;
   enemies.push(e);
 }
 
@@ -794,6 +840,7 @@ function addTeamPoint(team) {
 }
 
 function endTeamMatch() {
+  if (online) { netSend({ t: 'end', b: teamScore.blue, r: teamScore.red }); return finishMatch(teamScore.blue, teamScore.red); }
   gameOver = true;
   const { blue, red } = teamScore;
   if (blue > red) addXp(XP_WIN);
@@ -818,16 +865,16 @@ function teamAI(en) {
   if (!seen) {
     if (--en.pathT <= 0 || !en.goal || Math.hypot(en.goal[0] - en.x, en.goal[1] - en.z) < 25) { en.goal = nextStep(en.x, en.z, target.x, target.z); en.pathT = 20; }
     const a = Math.atan2(en.goal[0] - en.x, en.goal[1] - en.z);
-    const v = en.team === 'red' ? 4.2 : 3.2;
+    const v = en.team === 'red' && !online ? 4.2 : 3.2;
     en.facing = a; move1(Math.sin(a) * v, Math.cos(a) * v);
     return;
   }
   en.facing = ang;
   if (--en.aiT <= 0) { en.aiT = 30 + Math.random() * 40; en.strafe *= Math.random() < 0.5 ? -1 : 1; }
-  const f = best > 450 ? 2 : best < 200 ? -1.5 : 0, side = (en.team === 'red' ? 3.8 : 2.2) * en.strafe;
+  const f = best > 450 ? 2 : best < 200 ? -1.5 : 0, side = (en.team === 'red' && !online ? 3.8 : 2.2) * en.strafe;
   move1(Math.sin(ang) * f + Math.cos(ang) * side, Math.cos(ang) * f - Math.sin(ang) * side);
   if (--en.shootT > 0 || smokeTimer > 0 || gameOver) return;
-  const red = en.team === 'red';
+  const red = en.team === 'red' && !online;
   en.shootT = red ? 18 + Math.random() * 18 : 35 + Math.random() * 30; en.muzzle = 8;
   const hit = Math.random() < (red ? Math.max(0.45, 0.9 - best / 2800) : Math.max(0.3, 0.75 - best / 2500));
   if (en.vis && hasLOS(player.x, player.z, en.x, en.z)) {
@@ -837,10 +884,13 @@ function teamAI(en) {
   if (!hit) return;
   if (target.isPlayer) {
     if (hurtT > 0 || respawnT > 0) return;
-    hp -= 15; hurtT = 14; dmgFlash = 0.45; updateUI();
+    hp -= online ? 12 : 15; hurtT = 14; dmgFlash = 0.45; updateUI();
     if (hp <= 0) { hp = 0; updateUI(); addTeamPoint('red'); downPlayer(); }
   } else if (!(target.safe > 0)) {
-    target.hp -= red ? 27 : 20;
+    if (target.remote) { // 相手プレイヤーは自分と同じダメージ
+      if (target.hurt > Date.now()) return;
+      target.hurt = Date.now() + 230; target.hp -= 12;
+    } else target.hp -= red ? 27 : 20;
     if (target.hp <= 0) killEnemy(target, false);
   }
 }
@@ -920,6 +970,7 @@ function startGame(dopa, br = false, team = false) {
   if (team) { setupTeam(); ['alive-box', 'storm-box'].forEach(id => document.getElementById(id).style.display = 'none'); }
   updateLoadout(); updateUI();
   modeMenu.style.display = 'none';
+  avatarMenu.style.display = 'none';
   document.getElementById('ui').style.display = isCod() || teamMode ? 'none' : ''; // コンパスと重なるので隠す
   document.body.classList.remove('lobby');
   lockMouse();
@@ -936,8 +987,15 @@ function selectMode(m) {
 const LOAD_MS = 5000;
 const TIPS = ['頭を狙うと大ダメージ！', 'スナイパーは覗いて撃とう', '岩陰と家の中に宝箱があるぞ', '3連続キルでFEVER！（ドパガキモード）', '画面をクリックするとマウスで視点を動かせる'];
 let loading = false;
-function loadThenStart() {
+function loadThenStart(remote) {
   if (loading) return;
+  const party = linked();
+  if (party && remote !== true) {
+    if (!net.isHost) return toggleReady();
+    if (!allReady()) { netStatus('まだ準備OKしていない人がいます'); return; }
+    netSend({ t: 'start' });
+  }
+  if (party) { net.inMatch = false; document.getElementById('online-panel').style.display = 'none'; }
   loading = true;
   const box = document.getElementById('loading'), fill = document.getElementById('load-fill');
   const dopa = lobbyMode === 'dopa', br = lobbyMode === 'br', team = lobbyMode === 'team', begin = performance.now();
@@ -949,7 +1007,7 @@ function loadThenStart() {
     document.getElementById('load-pct').textContent = `${Math.floor(p * 100)}%`;
     if (p < 1) return requestAnimationFrame(step);
     box.style.display = 'none'; loading = false;
-    startGame(dopa, br, team);
+    party && linked() ? startOnline() : startGame(dopa, br, team);
   })();
 }
 document.getElementById('play-btn').addEventListener('click', e => { e.target.blur(); initAudio(); loadThenStart(); });
@@ -989,7 +1047,10 @@ function setQuality(lite, save = true) {
   if (save) try { localStorage.setItem('fps-br-lite', lite ? '1' : '0'); } catch (e) {}
 }
 const settingsPanel = document.getElementById('settings-panel');
-document.getElementById('settings-btn').addEventListener('click', () => settingsPanel.style.display = 'flex');
+const avatarMenu = document.getElementById('avatar-menu');
+const avatarCtx = document.getElementById('avatar').getContext('2d');
+document.getElementById('avatar-btn').addEventListener('click', () => avatarMenu.style.display = avatarMenu.style.display === 'flex' ? 'none' : 'flex');
+document.getElementById('settings-btn').addEventListener('click', () => { avatarMenu.style.display = 'none'; settingsPanel.style.display = 'flex'; });
 document.getElementById('settings-close').addEventListener('click', () => settingsPanel.style.display = 'none');
 document.getElementById('q-high').addEventListener('click', () => setQuality(false));
 document.getElementById('q-lite').addEventListener('click', () => setQuality(true));
@@ -1012,6 +1073,7 @@ function drawLobby() {
     const x = (i * 197.3) % W, y = H - ((t * (18 + i % 7 * 6) + i * 91) % H);
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x, y, 3, 3);
   }
+  if (window.netReady && linked()) return drawParty();
   const base = H * 0.84, sc = Math.min(H * 0.55, W * 0.6) / 165;
   const disc = (y, rx, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(cx, y, rx, rx * 0.24, 0, 0, Math.PI * 2); ctx.fill(); };
   disc(base + 20, 70 * sc, '#1a1145'); disc(base + 4, 70 * sc, '#4b32b5'); disc(base + 4, 52 * sc, '#6f54e0');
@@ -1019,6 +1081,8 @@ function drawLobby() {
     x: player.x, z: player.z + 100, rx: 0, dist: 100, facing: Math.PI + Math.sin(t * 0.7) * 0.8,
     walk: 0, blind: 0, muzzle: 0, hp: BOT_MAX_HP, look: 0
   }, sc * 100, cx, base - player.eyeY * sc);
+  const half = 27 * sc;
+  avatarCtx.drawImage(canvas, cx - half, base - 144 * sc - half, half * 2, half * 2, 0, 0, 128, 128);
 }
 
 const FEVER_FRAMES = 480, RUSH_ADD = 100, ENEMY_CAP = 100;
@@ -1145,8 +1209,9 @@ document.addEventListener('pointerlockchange', () => {
 });
 
 function initGame() {
+  applyLoadout();
   MAP_LIMIT = 3200; buildMap();
-  started = false; isPaused = false; safeT = 0; teamMode = false; teamDead = []; respawnT = 0;
+  started = false; isPaused = false; safeT = 0; teamMode = false; teamDead = []; respawnT = 0; online = false; myTeam = 'blue'; if (window.netReady) net.inMatch = false;
   ['alive-box', 'storm-box'].forEach(id => document.getElementById(id).style.display = ''); resetCod(); deadMenu.style.display = 'none'; renderProfile();
   pauseMenu.style.display = 'none'; modeMenu.style.display = 'flex';
   document.body.classList.add('lobby');
@@ -1199,7 +1264,7 @@ bindPad('m-up','up'); bindPad('m-down','down'); bindPad('m-left','left'); bindPa
 
 document.getElementById('pause-btn').addEventListener('pointerdown', e => { e.stopPropagation(); togglePause(true); });
 document.getElementById('resume-btn').addEventListener('click', () => togglePause(false));
-document.getElementById('restart-btn').addEventListener('click', () => initGame());
+document.getElementById('restart-btn').addEventListener('click', () => { if (online) netSend({ t: 'quit' }); initGame(); });
 [0, 1, 2, 3].forEach(i => document.getElementById(`w-${i}`).addEventListener('pointerdown', e => { e.stopPropagation(); switchWep(i); }));
 
 const zoomBtn = document.getElementById('btn-zoom');
@@ -1215,16 +1280,17 @@ function startHeal() {
   healCastEl.style.display = 'block'; updateUI();
 }
 function useFlash() {
+  if (online) return showHit('オンラインでは使えません', '#ccc');
   if (isPaused || healCast > 0 || respawnT > 0) return;
   const f = document.getElementById('flash-overlay');
   f.style.opacity = '0.7'; setTimeout(() => f.style.opacity = '0', 150);
   enemies.forEach(en => { if (en.team !== 'blue') en.blind = 240; });
 }
-function useSmoke() { if (!isPaused && healCast <= 0 && respawnT <= 0) smokeTimer = 360; }
+function useSmoke() { if (!online && !isPaused && healCast <= 0 && respawnT <= 0) smokeTimer = 360; }
 function reload() {
   const max = maxAmmoOf(currentWep);
   if (isReloading || ammo === max || isPaused || healCast > 0) return;
-  isReloading = true; reloadT = currentWep === 1 ? 90 : RELOAD_FRAMES; updateUI(); // スナは1.5秒
+  isReloading = true; reloadT = currentWep === 1 ? 90 : WEAPONS[currentWep].reload || RELOAD_FRAMES; updateUI(); // スナは1.5秒
   tone(300, 200, 0.06, 0.1); tone(500, 700, 0.06, 0.1, 'square', 0.4);
 }
 
@@ -1235,6 +1301,14 @@ document.getElementById('btn-reload').addEventListener('pointerdown', e => { e.s
 
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  if (!started && e.key === 'Escape') {
+    if (e.repeat || loading) return;
+    const open = ['online-panel', 'settings-panel', 'shop-panel'].find(id => document.getElementById(id).style.display === 'flex');
+    if (open) document.getElementById(open).style.display = 'none';
+    else avatarMenu.style.display = avatarMenu.style.display === 'flex' ? 'none' : 'flex';
+    return;
+  }
+  if (e.target.id === 'friend-num') return;
   if (k === 'p' || e.key === 'Escape') { if (!e.repeat) togglePause(); return; }
   if (isPaused || !started) return;
   if (k === '1') switchWep(0); if (k === '2') switchWep(1); if (k === '3') switchWep(2); if (k === '4') switchWep(3);
@@ -1257,7 +1331,7 @@ window.addEventListener('keyup', e => {
 });
 
 window.addEventListener('mousemove', e => {
-  if (isPaused) return;
+  if (isPaused || !started) return; // ロビーではキャラがずれないように
   let dx = 0, dy = 0;
   if (document.pointerLockElement === canvas) {
     dx = e.movementX; dy = e.movementY;
@@ -1275,9 +1349,10 @@ function fireWeapon() {
   if (gameOver || isPaused || isReloading || shootCd > 0 || healCast > 0 || drop > 0 || respawnT > 0) return;
   if (ammo <= 0) return reload();
   // バトロワのアサルトは頭でも胴体でも1発10
-  const w = brMode && currentWep === 0 ? { ...WEAPONS[0], body: 10, head: 10 } : WEAPONS[currentWep];
+  const w = brMode && currentWep === 0 ? { ...WEAPONS[0], body: Math.round(WEAPONS[0].body * 0.4), head: Math.round(WEAPONS[0].body * 0.4) } : WEAPONS[currentWep];
   if (feverT <= 0 || currentWep === 1) ammo--; // スナはFEVER中も単発
   shootCd = feverT > 0 ? Math.ceil(w.cd / 2) : w.cd; recoil = currentWep === 0 ? 15 : 26; muzzle = 4; updateUI();
+  if (online && !net.isHost) netSend({ t: 'shot' });
   shotSound(currentWep); shake = Math.max(shake, currentWep === 0 ? 3 : 10);
 
   const moving = move.up || move.down || move.left || move.right;
@@ -1291,11 +1366,11 @@ function fireWeapon() {
   for (let p = 0; p < w.pellets; p++) {
     const sp = baseSp + w.spread * 450;
     const ax = cx + (Math.random() - 0.5) * sp, ay = cy + (Math.random() - 0.5) * sp;
-    tracers.push({ x1: canvas.width * 0.65, y1: canvas.height - 110, x2: ax, y2: ay, col: feverT > 0 ? `hsl(${Math.random() * 360},100%,60%)` : w.color, life: feverT > 0 ? 10 : 6 });
+    tracers.push({ x1: canvas.width * 0.65, y1: canvas.height - 110, x2: ax, y2: ay, col: feverT > 0 ? `hsl(${Math.random() * 360},100%,60%)` : gunPaint(w.color), life: feverT > 0 ? 10 : 6 });
 
     const sorted = [...enemies].sort((a, b) => a.dist - b.dist);
     for (let en of sorted) {
-      if (en.hp <= 0 || !en.vis || en.team === 'blue') continue;
+      if (en.hp <= 0 || !en.vis || (teamMode && en.team === myTeam) || (en.remote && en.safe > 0)) continue;
       const onHead = Math.hypot(ax - en.sx, ay - en.hy) < en.hr + 10;
       const onBody = ax > en.sx - en.w * 0.55 && ax < en.sx + en.w * 0.55 && ay > en.ty && ay < en.by;
       if ((!onHead && !onBody) || !hasLOS(player.x, player.z, en.x, en.z)) continue;
@@ -1321,6 +1396,7 @@ function fireWeapon() {
 
   if (ammo <= 0) reload();
   dmgMap.forEach((d, en) => onHit(en, d, headSet.has(en)));
+  if (online && !net.isHost) { dmgMap.forEach((d, en) => netSend({ t: 'hit', id: en.nid, dmg: d })); return; }
 
   [...hitSet].filter(en => en.hp <= 0).forEach(en => killEnemy(en, true));
 }
@@ -1328,7 +1404,7 @@ function fireWeapon() {
 // ★右クリック長押し（狙う）と左クリック（撃つ）を同時に押しても確実に反応する入力処理
 function handleInputDown(e) {
   if (!started || isPaused || gameOver || healCast > 0) return;
-  if (e.target && (e.target.closest('#bottom-ui') || e.target.closest('#top-right') || e.target.closest('#pad'))) return;
+  if (e.target && (e.target.closest('#pause-menu') || e.target.closest('#bottom-ui') || e.target.closest('#top-right') || e.target.closest('#pad'))) return;
   lockMouse();
   if (e.button === 2) {
     isZoomed = true;
@@ -1351,7 +1427,8 @@ window.addEventListener('blur', () => { isMouseDown = false; isZoomed = false; }
 
 function killEnemy(en, byPlayer) {
   if (byPlayer) {
-    kills++; onKill(en); addXp(XP_KILL);
+    const inFever = feverT > 0;
+    kills++; onKill(en); if (!inFever) addXp(XP_KILL); // FEVER中のキルはXPなし
     if (isCod()) codKill();
     if (brMode) items.push({ x: en.x, z: en.z, bob: 0, loot: true });
     for (let i = 0; i < (liteMode ? 8 : 40); i++) {
@@ -1366,7 +1443,8 @@ function killEnemy(en, byPlayer) {
   const idx = enemies.indexOf(en);
   if (idx !== -1) enemies.splice(idx, 1);
   if (teamMode && idx !== -1) { // 3秒後に復活
-    teamDead.push({ team: en.team, t: 180 });
+    teamDead.push({ team: en.team, t: 180, remote: en.remote, slot: en.slot });
+    if (en.remote) sendTo(en.slot, { t: 'down' });
     addTeamPoint(en.team === 'red' ? 'blue' : 'red');
   }
   updateUI();
@@ -1532,7 +1610,7 @@ function drawBuilding(b, fov, cx, cy) {
 }
 
 // ===== レベルと敵の姿 =====
-const XP_KILL = 50, XP_WIN = 200, XP_PER_LEVEL = 500, SAVE_KEY = 'fps-br-save';
+const XP_KILL = 20, XP_WIN = 200, XP_PER_LEVEL = 500, SAVE_KEY = 'fps-br-save';
 const SKINS_LIST = [
   { id: 'soldier', name: '兵士', lv: 1 },
   { id: 'zombie', name: 'ゾンビ', lv: 2 },
@@ -1548,10 +1626,77 @@ try {
 const levelOf = () => 1 + Math.floor(save.xp / XP_PER_LEVEL);
 function storeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
+// ===== ショップ（XPを使ってもレベルは下がらない） =====
+const GUNS = [
+  { id: 'vandal', price: 0, info: 'バランス型', def: { ...WEAPONS[0] } },
+  { id: 'smg', price: 200, info: '超連射・弾50・威力は低め', def: { name: 'サブマシンガン', maxAmmo: 50, cd: 4, auto: true, pellets: 1, body: 16, head: 40, spread: 0.025, color: '#7dff8a', gw: 70, gh: 115 } },
+  { id: 'dmr', price: 400, info: '単発・高威力・弾15', def: { name: 'マークスマン', maxAmmo: 15, cd: 14, auto: false, pellets: 1, body: 50, head: 150, spread: 0.005, color: '#c58bff', gw: 70, gh: 160 } },
+  { id: 'lmg', price: 800, info: '弾100・リロードが長い・少しブレる', def: { name: 'ライトマシンガン', maxAmmo: 100, cd: 6, auto: true, pellets: 1, body: 25, head: 60, spread: 0.06, color: '#ffa94d', gw: 110, gh: 150, reload: 120 } }
+];
+const GUN_COLORS = [
+  { id: 'normal', name: '標準', price: 0, c: null },
+  { id: 'red', name: 'レッド', price: 100, c: '#c0392b' },
+  { id: 'blue', name: 'ブルー', price: 100, c: '#2766c9' },
+  { id: 'gold', name: 'ゴールド', price: 500, c: '#d4a017' },
+  { id: 'rainbow', name: 'レインボー', price: 1000, c: 'rainbow' }
+];
+Object.assign(save, { spent: 0, guns: ['vandal'], gun: 'vandal', colors: ['normal'], color: 'normal' });
+try {
+  const d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
+  if (Number.isFinite(d.spent)) save.spent = Math.max(0, d.spent);
+  if (Array.isArray(d.guns)) save.guns = GUNS.map(g => g.id).filter(id => id === 'vandal' || d.guns.includes(id));
+  if (Array.isArray(d.colors)) save.colors = GUN_COLORS.map(g => g.id).filter(id => id === 'normal' || d.colors.includes(id));
+  if (save.guns.includes(d.gun)) save.gun = d.gun;
+  if (save.colors.includes(d.color)) save.color = d.color;
+} catch (e) {}
+const wallet = () => Math.max(0, save.xp - save.spent);
+function gunPaint(normal) { // 買った色（標準ならそのまま）
+  const c = GUN_COLORS.find(k => k.id === save.color).c;
+  return !c ? normal : c === 'rainbow' ? `hsl(${(performance.now() / 6) % 360},85%,55%)` : c;
+}
+function applyLoadout() {
+  const g = GUNS.find(k => k.id === save.gun);
+  WEAPONS[0] = { ...g.def };
+  document.getElementById('w-0').textContent = `1:${g.def.name}`;
+}
+let buying = '';
+function renderShop() {
+  document.getElementById('wallet').textContent = `使えるXP: ${wallet()}`;
+  const fill = (listId, items, have, equipped, label, info) => {
+    const list = document.getElementById(listId);
+    list.textContent = '';
+    items.forEach(it => {
+      const owned = save[have].includes(it.id), key = have + it.id;
+      const row = document.createElement('div'); row.className = 'shop-row';
+      const text = document.createElement('div'); text.textContent = label(it);
+      const sub = document.createElement('small'); sub.textContent = info(it); text.appendChild(sub);
+      const btn = document.createElement('button'); btn.className = 'btn' + (save[equipped] === it.id ? ' active' : '');
+      btn.textContent = save[equipped] === it.id ? '装備中' : owned ? '装備する' : buying === key ? 'もう一度で購入' : `${it.price} XP`;
+      if (!owned && wallet() < it.price) { btn.disabled = true; btn.style.opacity = 0.45; }
+      btn.addEventListener('click', () => {
+        if (!owned) {
+          if (buying !== key) { buying = key; return renderShop(); } // 押し間違い防止
+          if (wallet() < it.price) return;
+          save.spent += it.price; save[have].push(it.id);
+          initAudio(); [880, 1320, 1760].forEach((f, i) => tone(f, f, 0.1, 0.12, 'triangle', i * 0.07));
+        }
+        buying = ''; save[equipped] = it.id; storeSave(); applyLoadout(); renderProfile(); renderShop();
+      });
+      row.append(text, btn); list.appendChild(row);
+    });
+  };
+  fill('gun-list', GUNS, 'guns', 'gun', g => g.def.name, g => `${g.info}（胴${g.def.body}・頭${g.def.head}・弾${g.def.maxAmmo}）`);
+  fill('color-list', GUN_COLORS, 'colors', 'color', g => g.name, g => (g.price ? '見た目だけ変わる' : '最初の色'));
+}
+const shopPanel = document.getElementById('shop-panel');
+document.getElementById('shop-btn').addEventListener('click', () => { buying = ''; renderShop(); shopPanel.style.display = 'flex'; });
+document.getElementById('shop-close').addEventListener('click', () => shopPanel.style.display = 'none');
+
 function renderProfile() {
   const lv = levelOf(), rest = save.xp % XP_PER_LEVEL;
   document.getElementById('level').textContent = lv;
   document.getElementById('profile-text').textContent = `Lv.${lv}　次のレベルまで ${XP_PER_LEVEL - rest} XP`;
+  document.getElementById('profile-text').appendChild(document.createElement('div')).textContent = `💰 使えるXP: ${wallet()}`;
   document.getElementById('xp-fill').style.width = `${rest / XP_PER_LEVEL * 100}%`;
   const list = document.getElementById('skin-list');
   list.textContent = '';
@@ -1562,7 +1707,7 @@ function renderProfile() {
     btn.textContent = locked ? `🔒${k.name} Lv.${k.lv}` : k.name;
     btn.disabled = locked;
     if (locked) btn.style.opacity = 0.45;
-    btn.addEventListener('click', () => { save.skin = k.id; storeSave(); renderProfile(); });
+    btn.addEventListener('click', () => { save.skin = k.id; storeSave(); renderProfile(); if (window.netReady && linked()) { if (!net.isHost) netSend({ t: 'ready', v: net.ready, skin: k.id }); updateParty(); } });
     list.appendChild(btn);
   });
 }
@@ -1703,7 +1848,7 @@ function drawEnemy(en, fov, cx, cy) {
     limb([[sx - 10 * sc, by - 92 * sc], [sx + 18 * sc, by - 100 * sc]], 7 * sc, '#1b1d20');
     en.gx = sx + 18 * sc; en.gy = by - 100 * sc;
     if (en.muzzle > 0) oval(en.gx, en.gy, 12 * sc, 12 * sc, '#ffea00');
-    if (en.team === 'blue') shape('#4fc3f7', [[sx - 9, ty - 30 * sc], [sx + 9, ty - 30 * sc], [sx, ty - 30 * sc + 10]]);
+    if (en.team === myTeam) shape(myTeam === 'red' ? '#ff6b78' : '#4fc3f7', [[sx - 9, ty - 30 * sc], [sx + 9, ty - 30 * sc], [sx, ty - 30 * sc + 10]]);
   } else {
   // 脚
   [-1, 1].forEach(d => {
@@ -1780,7 +1925,7 @@ function drawEnemy(en, fov, cx, cy) {
     en.gx = muzzle3[0]; en.gy = muzzle3[1];
     if (en.muzzle > 0) { oval(en.gx, en.gy, 16 * sc, 16 * sc, '#ffea00'); oval(en.gx, en.gy, 7 * sc, 7 * sc, '#ffffff'); }
   }
-  if (en.team === 'blue') shape('#4fc3f7', [[sx - 9, ty - 30 * sc], [sx + 9, ty - 30 * sc], [sx, ty - 30 * sc + 10]]); // 味方マーク
+  if (en.team === myTeam) shape(myTeam === 'red' ? '#ff6b78' : '#4fc3f7', [[sx - 9, ty - 30 * sc], [sx + 9, ty - 30 * sc], [sx, ty - 30 * sc + 10]]); // 味方マーク
   }
 
   if (en.hp < (en.maxHp || BOT_MAX_HP) && w > 12) {
@@ -1795,6 +1940,336 @@ function drawEnemy(en, fov, cx, cy) {
 
 initGame();
 
+// ===== オンライン対戦（最大4人＋bot） =====
+// 番号を教えた側＝ホスト（青）。botや時間はホストが動かす。後から入る人は赤・青・赤の順。
+const PEERJS_URL = 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js', ID_PREFIX = 'fpsbr-';
+const net = { peer: null, conn: null, isHost: false, inMatch: false, pending: null, lastRecv: 0, num: '', members: [], slot: 0, ready: false, roster: [] };
+const MAX_GUESTS = 3, teamOfSlot = i => (i % 2 ? 'red' : 'blue');
+const skinId = v => (SKINS_LIST.some(k => k.id === v) ? v : 'soldier');
+const el = id => document.getElementById(id);
+const rnd7 = () => String(1000000 + Math.floor(Math.random() * 9000000));
+try { net.num = localStorage.getItem('fps-br-num') || ''; } catch (e) {}
+if (!/^\d{7}$/.test(net.num)) net.num = rnd7();
+function showNum() {
+  try { localStorage.setItem('fps-br-num', net.num); } catch (e) {}
+  el('my-num').textContent = el('menu-num').textContent = net.num;
+}
+showNum();
+const netStatus = t => el('net-status').textContent = t;
+// ホストは全員に、参加者はホストに送る
+const netSend = m => (net.isHost ? net.members.map(p => p.conn) : [net.conn]).forEach(c => { if (c && c.open) c.send(m); });
+const sendTo = (slot, m) => { const p = net.members.find(p => p.slot === slot); if (p && p.conn.open) p.conn.send(m); };
+const linked = () => (net.isHost ? net.members.length > 0 : !!(net.conn && net.conn.open));
+const allReady = () => net.members.every(p => p.ready && p.conn.open);
+const num = (v, lo, hi) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; // 受け取った値は必ず確認
+
+// ロビーにいる人の一覧
+function roster() {
+  if (!linked()) return [];
+  if (!net.isHost) return net.roster;
+  return [{ slot: 0, ready: true, skin: save.skin }, ...net.members.map(p => ({ slot: p.slot, ready: p.ready, skin: p.skin }))].sort((a, b) => a.slot - b.slot);
+}
+function updateParty() {
+  if (net.isHost) net.members.forEach(p => { if (p.conn.open) p.conn.send({ t: 'party', you: p.slot, list: roster() }); });
+  const on = linked(), btn = el('play-btn');
+  const waiting = net.isHost ? net.members.filter(p => !p.ready).length : 0;
+  btn.textContent = !on ? 'ゲーム開始！' : !net.isHost ? (net.ready ? '✔ OK済み（取り消す）' : '準備OK！') : waiting ? `準備OK待ち（あと${waiting}人）` : '対戦開始！';
+  btn.style.opacity = on && net.isHost && waiting ? 0.55 : 1;
+  btn.style.fontSize = on ? '22px' : '';
+  el('disconnect-btn').style.display = on ? '' : 'none';
+  // 他の人がいる間はチーム戦だけ
+  ['dopa', 'br'].forEach(k => { const b = el(`mode-${k}`); b.disabled = on; b.style.opacity = on ? 0.35 : 1; });
+  ['dopa', 'br', 'team'].forEach(k => el(`mode-${k}`).classList.toggle('sel', k === (on ? 'team' : lobbyMode)));
+  el('party-list').textContent = on ? roster().map(p => `P${p.slot + 1}${p.slot === net.slot ? '（あなた）' : ''} ${teamOfSlot(p.slot) === 'blue' ? '🔵' : '🔴'} ${p.slot === 0 ? 'ホスト' : p.ready ? '✔準備OK' : '準備中'}`).join('\n') : '';
+}
+function toggleReady() {
+  net.ready = !net.ready;
+  netSend({ t: 'ready', v: net.ready, skin: save.skin });
+  updateParty();
+}
+
+function loadPeerLib() {
+  if (window.Peer) return Promise.resolve();
+  return new Promise((ok, ng) => {
+    const sc = document.createElement('script');
+    sc.src = PEERJS_URL; sc.onload = ok; sc.onerror = () => { sc.remove(); ng(); };
+    document.head.appendChild(sc);
+  });
+}
+
+// 自分の番号で待ち受ける
+let connecting = null;
+function goOnline() {
+  if (net.peer && !net.peer.destroyed && net.peer.open) return Promise.resolve();
+  if (connecting) return connecting;
+  netStatus('接続中…');
+  connecting = loadPeerLib().then(() => new Promise((ok, ng) => {
+    const peer = new Peer(ID_PREFIX + net.num, window.PEER_OPTS || {});
+    const timer = setTimeout(() => { peer.destroy(); ng(); }, 10000);
+    peer.on('open', () => { clearTimeout(timer); net.peer = peer; netStatus('準備OK！番号を教えるか、相手の番号を入力してね'); ok(); });
+    peer.on('connection', onIncoming);
+    peer.on('error', err => {
+      if (err.type === 'unavailable-id') { clearTimeout(timer); peer.destroy(); net.num = rnd7(); showNum(); ng('retry'); }
+      else if (err.type === 'peer-unavailable') netStatus('その番号の人が見つかりません（相手も「オンライン」を開いてね）');
+      else { clearTimeout(timer); netStatus('通信エラーが起きました'); ng(); }
+    });
+  })).then(() => { connecting = null; }, why => {
+    connecting = null;
+    if (why === 'retry') return goOnline();
+    netStatus('接続できませんでした。インターネットを確認してね'); throw why;
+  });
+  return connecting;
+}
+
+function refuse(conn) {
+  const no = () => { conn.send({ t: 'no' }); setTimeout(() => conn.close(), 500); };
+  conn.open ? no() : conn.on('open', no);
+}
+function onIncoming(conn) { // 相手からの接続は、許可するまで受け付けない
+  if ((net.conn && !net.isHost) || net.pending || net.inMatch || started || net.members.length >= MAX_GUESTS) return refuse(conn);
+  net.pending = conn;
+  const n = String(conn.peer).replace(ID_PREFIX, '').replace(/\D/g, '').slice(0, 7);
+  el('incoming-text').textContent = `番号 ${n} の人が参加したいそうです`;
+  el('incoming').style.display = 'flex';
+  el('online-panel').style.display = 'flex';
+  conn.on('close', () => { if (net.pending === conn) { net.pending = null; el('incoming').style.display = 'none'; } });
+}
+
+// ホスト側：参加者が抜けた
+function removeMember(p) {
+  const i = net.members.indexOf(p);
+  if (i < 0) return;
+  net.members.splice(i, 1); p.conn.close();
+  if (net.inMatch) dropPlayer(p.slot);
+  netStatus(`P${p.slot + 1} が抜けました`);
+  if (!net.members.length) net.isHost = false;
+  updateParty();
+}
+// 参加者側：ホストとの接続が切れた
+function lostHost() {
+  const conn = net.conn;
+  if (!conn) return;
+  const wasPlaying = net.inMatch;
+  net.conn = null; net.inMatch = false; net.ready = false; net.slot = 0; net.roster = [];
+  conn.close();
+  if (wasPlaying) initGame();
+  netStatus('ホストとの接続が切れました'); el('online-panel').style.display = 'flex';
+  updateParty();
+}
+
+el('accept-btn').addEventListener('click', () => {
+  const c = net.pending; if (!c) return;
+  net.pending = null; el('incoming').style.display = 'none';
+  if (net.members.length >= MAX_GUESTS) return refuse(c);
+  net.isHost = true;
+  const slot = [1, 2, 3].find(i => !net.members.some(p => p.slot === i));
+  const p = { conn: c, slot, ready: false, skin: 'soldier', lastRecv: Date.now() };
+  net.members.push(p);
+  c.on('data', m => onGuestData(p, m));
+  c.on('close', () => removeMember(p));
+  const hello = () => { netStatus(`P${slot + 1} が参加しました（${net.members.length + 1}/4人）`); updateParty(); };
+  c.open ? hello() : c.on('open', hello);
+  updateParty();
+});
+el('reject-btn').addEventListener('click', () => { if (net.pending) refuse(net.pending); net.pending = null; el('incoming').style.display = 'none'; });
+
+el('connect-btn').addEventListener('click', () => {
+  const n = el('friend-num').value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '');
+  if (n.length !== 7) return netStatus('7桁の番号を入力してね');
+  if (n === net.num) return netStatus('それは自分の番号です');
+  if (linked() || net.conn) return netStatus('もうつながっています（参加する側は番号を1つだけ入力）');
+  goOnline().then(() => {
+    netStatus('相手の許可を待っています…');
+    const c = net.peer.connect(ID_PREFIX + n, { reliable: true });
+    net.isHost = false; net.conn = c; net.lastRecv = Date.now(); net.ready = false;
+    c.on('data', onHostData);
+    c.on('close', () => { if (net.conn === c) lostHost(); });
+  }).catch(() => {});
+});
+el('disconnect-btn').addEventListener('click', () => {
+  if (net.isHost) [...net.members].forEach(removeMember); else lostHost();
+  netStatus('切断しました');
+});
+el('online-btn').addEventListener('click', () => { avatarMenu.style.display = 'none'; el('online-panel').style.display = 'flex'; goOnline().catch(() => {}); });
+el('online-close').addEventListener('click', () => el('online-panel').style.display = 'none');
+
+// ---- 試合 ----
+function addGuest(slot) { // ホスト側：参加者を登場させる
+  const team = teamOfSlot(slot), z = team === 'red' ? 1150 : -1150;
+  const e = makeEnemy((Math.random() - 0.5) * 600, z);
+  Object.assign(e, { nid: 'p' + slot, slot, team, remote: true, human: true, hp: 100, maxHp: 100, safe: 120, facing: team === 'red' ? Math.PI : 0, tx: e.x, tz: e.z });
+  enemies.push(e);
+}
+function dropPlayer(slot) { // 抜けた人の代わりにbotを入れる
+  const i = enemies.findIndex(e => e.slot === slot);
+  if (i >= 0) enemies.splice(i, 1);
+  for (let j = teamDead.length - 1; j >= 0; j--) if (teamDead[j].slot === slot) teamDead.splice(j, 1);
+  spawnBot(teamOfSlot(slot));
+}
+
+function startOnline() {
+  el('online-panel').style.display = 'none';
+  startGame(false, false, true);
+  online = true; net.inMatch = true; net.lastRecv = Date.now(); net.ready = false;
+  if (net.isHost) {
+    net.members.forEach(p => {
+      p.ready = false; p.lastRecv = Date.now();
+      const i = enemies.findIndex(e => !e.remote && e.team === teamOfSlot(p.slot)); // botと入れ替える
+      if (i >= 0) enemies.splice(i, 1);
+      addGuest(p.slot);
+    });
+    enemies.forEach(e => { if (!e.remote) { e.hp = BOT_MAX_HP; e.maxHp = undefined; } }); // オンラインは両チーム同じ強さ
+  } else {
+    myTeam = teamOfSlot(net.slot); enemies.length = 0; teamDead = [];
+    player.x = (net.slot - 1.5) * 150; player.z = myTeam === 'red' ? 1150 : -1150; player.angle = myTeam === 'red' ? Math.PI : 0;
+  }
+  updateParty(); updateUI();
+}
+
+const pack = e => [e.nid, e.team, Math.round(e.x), Math.round(e.z), +e.facing.toFixed(2), e.hp, e.muzzle > 0 ? 1 : 0];
+let lastPing = 0;
+function ping() { // ロビー中：2秒ごとに生存確認（60秒返事がなければ抜けたとみなす）
+  if (Date.now() - lastPing < 2000) return;
+  lastPing = Date.now();
+  netSend({ t: 'ping' });
+  if (net.isHost) [...net.members].forEach(p => { if (Date.now() - p.lastRecv > 60000) removeMember(p); });
+  else if (net.conn && Date.now() - net.lastRecv > 60000) lostHost();
+}
+window.addEventListener('pagehide', () => netSend({ t: 'bye' }));
+function sendState() {
+  if (!net.inMatch) return ping();
+  if (!net.isHost) {
+    if (Date.now() - net.lastRecv > 15000) return lostHost();
+    return netSend({ t: 'p', x: player.x, z: player.z, a: player.angle });
+  }
+  const host = respawnT <= 0 ? [['p0', 'blue', Math.round(player.x), Math.round(player.z), +player.angle.toFixed(2), hp, muzzle > 0 ? 1 : 0]] : [];
+  for (const p of [...net.members]) {
+    if (Date.now() - p.lastRecv > 15000) { removeMember(p); continue; }
+    if (!p.conn.open) continue;
+    const me = enemies.find(e => e.slot === p.slot);
+    p.conn.send({ t: 's', T: teamT, b: teamScore.blue, r: teamScore.red, e: [...enemies.filter(e => e.slot !== p.slot).map(pack), ...host], hp: me ? Math.max(0, me.hp) : 0 });
+  }
+}
+setInterval(sendState, 50);
+
+function backToLobby(msg) { net.inMatch = false; initGame(); netStatus(msg); updateParty(); }
+
+// 参加者がホストから受け取る
+function onHostData(m) {
+  if (!m || typeof m !== 'object') return;
+  net.lastRecv = Date.now();
+  if (m.t === 'no') { lostHost(); return netStatus('参加できませんでした（満員・試合中・ことわられた）'); }
+  if (m.t === 'bye') return lostHost();
+  if (m.t === 'party' && Array.isArray(m.list)) {
+    net.slot = Math.round(num(m.you, 1, 3));
+    net.roster = m.list.slice(0, 4).map(p => ({ slot: Math.round(num(p.slot, 0, 3)), ready: p.ready === true, skin: skinId(p.skin) }));
+    const mine = net.roster.find(p => p.slot === net.slot);
+    net.ready = !!(mine && mine.ready);
+    netStatus('ロビーに参加中！「閉じる」を押して「準備OK」を押してね');
+    updateParty();
+  }
+  else if (m.t === 'start') loadThenStart(true);
+  else if (!net.inMatch) return;
+  else if (m.t === 's' && Array.isArray(m.e)) applySnapshot(m);
+  else if (m.t === 'down') { hp = 0; updateUI(); downPlayer(); }
+  else if (m.t === 'kill') { const e = enemies.find(e => e.nid === m.id) || { sx: canvas.width / 2, ty: canvas.height / 2, by: canvas.height / 2 }; kills++; onKill(e); addXp(XP_KILL); updateUI(); }
+  else if (m.t === 'end') finishMatch(num(m.b, 0, 999), num(m.r, 0, 999));
+  else if (m.t === 'quit') backToLobby('ホストがロビーに戻りました');
+}
+
+// ホストが参加者から受け取る
+function onGuestData(p, m) {
+  if (!m || typeof m !== 'object') return;
+  p.lastRecv = Date.now();
+  if (m.t === 'bye') return removeMember(p);
+  if (m.t === 'ready') { p.ready = m.v === true; p.skin = skinId(m.skin); return updateParty(); }
+  if (!net.inMatch) return;
+  if (m.t === 'quit') return dropPlayer(p.slot);
+  const g = enemies.find(e => e.slot === p.slot);
+  if (!g) return; // やられている・試合にいない
+  if (m.t === 'p') { g.tx = num(m.x, -TX, TX); g.tz = num(m.z, -TZ, TZ); g.facing = num(m.a, -1e6, 1e6); }
+  else if (m.t === 'shot') g.muzzle = 8;
+  else if (m.t === 'hit') {
+    const dmg = num(m.dmg, 0, 200), team = teamOfSlot(p.slot);
+    g.safe = 0; // 攻撃したら無敵終了
+    if (m.id === 'p0') {
+      if (team === 'blue' || respawnT > 0 || safeT > 0 || gameOver) return;
+      hp -= dmg; dmgFlash = 0.45; updateUI();
+      if (hp <= 0) { hp = 0; updateUI(); addTeamPoint('red'); downPlayer(); sendTo(p.slot, { t: 'kill', id: 'p0' }); }
+    } else {
+      const e = enemies.find(e => e.nid === m.id && e.team !== team);
+      if (!e || e.safe > 0) return;
+      e.hp -= dmg;
+      if (e.hp <= 0) { killEnemy(e, false); sendTo(p.slot, { t: 'kill', id: m.id }); }
+    }
+  }
+}
+
+function applySnapshot(m) {
+  teamT = num(m.T, 0, TEAM_TIME); teamScore.blue = num(m.b, 0, 999); teamScore.red = num(m.r, 0, 999);
+  const seen = new Set();
+  for (const a of m.e.slice(0, 12)) {
+    if (!Array.isArray(a)) continue;
+    const [nid, team, x, z, f, ehp, mz] = a;
+    let e = enemies.find(e => e.nid === nid);
+    if (!e) {
+      e = makeEnemy(num(x, -TX, TX), num(z, -TZ, TZ));
+      Object.assign(e, { nid, team: team === 'red' ? 'red' : 'blue', human: typeof nid === 'string' });
+      enemies.push(e);
+    }
+    e.tx = num(x, -TX, TX); e.tz = num(z, -TZ, TZ); e.facing = num(f, -1e6, 1e6); e.hp = num(ehp, 0, 200);
+    if (mz) e.muzzle = 8;
+    seen.add(nid);
+  }
+  for (let i = enemies.length - 1; i >= 0; i--) if (!seen.has(enemies[i].nid)) enemies.splice(i, 1);
+  if (respawnT <= 0) {
+    const nhp = num(m.hp, 0, 100);
+    if (nhp < hp && nhp > 0) dmgFlash = 0.45;
+    if (nhp > 0) { hp = nhp; updateUI(); }
+  }
+}
+
+// 相手やホストの動きをなめらかに
+function netMove(en) {
+  if (en.safe > 0) en.safe--;
+  if (en.tx === undefined) return;
+  en.x += (en.tx - en.x) * 0.35; en.z += (en.tz - en.z) * 0.35;
+}
+
+function finishMatch(blue, red) {
+  gameOver = true; net.inMatch = false;
+  const win = blue === red ? null : blue > red ? 'blue' : 'red';
+  if (win === myTeam) addXp(XP_WIN);
+  const title = !win ? '引き分け！' : win === myTeam ? `🎉 あなたの勝ち！（${win === 'blue' ? '青' : '赤'}チーム）` : `負け…（${win === 'blue' ? '青' : '赤'}チームの勝ち）`;
+  setTimeout(() => { document.exitPointerLock?.(); alert(`⏱ タイムアップ！\n${title}\n青 ${blue} - ${red} 赤 / あなたのキル: ${kills}`); initGame(); }, 100);
+}
+// ロビーに集まった人を並べて描く
+function drawParty() {
+  const W = canvas.width, H = canvas.height, t = performance.now() / 1000;
+  const list = roster(), left = W > 700 ? 205 : 135, right = W - (W > 700 ? 300 : 205);
+  const gap = Math.max(60, right - left) / list.length, base = H * 0.76;
+  const sc = Math.max(0.5, Math.min(H * 0.45 / 165, gap / 120)), mySkin = save.skin;
+  let myX = left;
+  list.forEach((p, i) => {
+    const x = left + gap * (i + 0.5), color = teamOfSlot(p.slot) === 'blue' ? '#4fc3f7' : '#ff6b78';
+    ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(x, base + 6, 45 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
+    const me = p.slot === net.slot;
+    save.skin = me ? mySkin : p.skin; // その人が選んだ姿で描く
+    drawEnemy({ x: player.x, z: player.z + 100, rx: 0, dist: 100, facing: Math.PI + Math.sin(t * 0.7 + i) * 0.4, walk: 0, blind: 0, muzzle: 0, hp: BOT_MAX_HP, look: 0 }, sc * 100, x, base - player.eyeY * sc);
+    save.skin = mySkin;
+    if (me) myX = x;
+    ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000';
+    [[`P${p.slot + 1}${me ? ' あなた' : ''}`, color, base + 16 * sc + 20], [p.slot === 0 ? '👑 ホスト' : p.ready ? '✔ 準備OK' : '準備中…', p.slot === 0 || p.ready ? '#7dff8a' : '#ddd', base + 16 * sc + 42]].forEach(([txt, c, y]) => {
+      ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = c; ctx.strokeText(txt, x, y); ctx.fillText(txt, x, y);
+    });
+    ctx.textAlign = 'left';
+  });
+  const half = 27 * sc;
+  avatarCtx.drawImage(canvas, myX - half, base - 144 * sc - half, half * 2, half * 2, 0, 0, 128, 128);
+}
+updateParty();
+
+window.netReady = true;
 const STEP = 1000 / 60;
 let lastTime = performance.now(), acc = 0;
 
@@ -1805,7 +2280,7 @@ function loop(now = performance.now()) {
   if (acc < STEP - 1) return; // 高リフレッシュレートでも速さを同じにする
   acc -= STEP;
   if (!started) { drawLobby(); return; }
-  if (isPaused) return;
+  if (isPaused && !online) return;
   if (freeze > 0) { freeze--; return; }
 
   if (feverT > 0) playBgm();
@@ -1845,9 +2320,9 @@ function loop(now = performance.now()) {
 
   if (shootCd > 0) shootCd--;
   if (hurtT > 0) hurtT--;
-  if (teamMode && !gameOver && --teamT <= 0) endTeamMatch();
+  if (teamMode && !gameOver && !(online && !net.isHost) && --teamT <= 0) endTeamMatch();
   if (respawnT > 0 && !gameOver && --respawnT === 0) respawnPlayer();
-  if (teamMode) for (let i = teamDead.length - 1; i >= 0; i--) if (--teamDead[i].t <= 0) spawnBot(teamDead.splice(i, 1)[0].team);
+  if (teamMode) for (let i = teamDead.length - 1; i >= 0; i--) if (--teamDead[i].t <= 0) { const d = teamDead.splice(i, 1)[0]; d.remote ? addGuest(d.slot) : spawnBot(d.team); }
   if (isCod()) codUpdate();
   if (safeT > 0 && drop <= 0) safeT--;
   if (drop > 0) { // パラシュート降下
@@ -1951,7 +2426,8 @@ function loop(now = performance.now()) {
     en.walk += 0.22;
     if (!teamMode && hitBld(en.x, en.z, 55)) { const s = safePos(en.x, en.z); en.x = s.x; en.z = s.z; }
 
-    if (teamMode) teamAI(en);
+    if (online && (!net.isHost || en.remote)) netMove(en);
+    else if (teamMode) teamAI(en);
     else if (feverT > 0) rush(en);
     else if (en.blind > 0) en.blind--;
     else {
@@ -2024,7 +2500,10 @@ function loop(now = performance.now()) {
       drawBox(it.o.x, 18 + Math.sin(it.o.bob) * 8, it.o.z, 34, 26, 34, it.o.bob, { f: '#a55eea', s: '#8854d0', t: '#f9ca24', st: '#fff' }, fov, cx, hz);
     } else if (it.t === 'i') {
       drawBox(it.o.x, 15 + Math.sin(it.o.bob) * 8, it.o.z, 30, 30, 30, it.o.bob, { f: '#fff', s: '#dfe6e9', t: '#2ecc71', st: '#2ecc71' }, fov, cx, hz);
-    } else drawEnemy(it.o, fov, cx, hz);
+    } else {
+      drawEnemy(it.o, fov, cx, hz);
+      if (it.o.human) { ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd32a'; ctx.fillText('PLAYER', it.o.sx, it.o.ty - 40 * fov / it.o.dist); ctx.textAlign = 'left'; }
+    }
   });
 
   if (inside && player.eyeY <= WALL_H) drawCeiling(inside, fov, cx, hz);
@@ -2062,7 +2541,7 @@ function loop(now = performance.now()) {
     } else {
       const gx = canvas.width * 0.62, gy = canvas.height - wep.gh + 10 + recoil;
       if (muzzle > 0) { ctx.fillStyle = '#ffea00'; ctx.beginPath(); ctx.arc(gx + wep.gw * 0.5, gy, 35, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillStyle = '#1e272e'; ctx.fillRect(gx, gy, wep.gw, wep.gh);
+      ctx.fillStyle = gunPaint('#1e272e'); ctx.fillRect(gx, gy, wep.gw, wep.gh);
       ctx.fillStyle = wep.color; ctx.fillRect(gx + 12, gy + 20, wep.gw - 24, 12);
     }
   }
@@ -2096,7 +2575,7 @@ function loop(now = performance.now()) {
     ctx.fillStyle = '#2ecc71'; ctx.fillRect(mmX + rx * scM - 2, mmY - rz * scM - 2, 4, 4);
   });
   enemies.forEach(en => {
-    if ((isCod() && uavT <= 0 && en.muzzle <= 0) || (teamMode && en.team === 'red' && en.muzzle <= 0)) return; // 撃った敵と偵察機中だけ表示
+    if ((isCod() && uavT <= 0 && en.muzzle <= 0) || (teamMode && en.team !== myTeam && en.muzzle <= 0)) return; // 撃った敵と偵察機中だけ表示
     const { rx, rz } = toCam(en.x, 0, en.z);
     ctx.fillStyle = en.team === 'blue' ? '#4fc3f7' : '#ff4655'; ctx.fillRect(mmX + rx * scM - 2, mmY - rz * scM - 2, 4, 4);
   });
