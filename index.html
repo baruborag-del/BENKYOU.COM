@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>3D VALORANT風 バトロワ FPS（大きな街版）</title>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87ceeb; font-family: sans-serif; user-select: none; cursor: crosshair; }
@@ -36,7 +37,7 @@
   .lb-title { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 900; font-style: italic; white-space: nowrap; }
   .lb-title span { color: #ffd32a; }
   .lb-locker { left: 16px; top: 120px; width: 180px; }
-  #skin-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  #skin-list { display: grid !important; grid-template-columns: 1fr 1fr; }
   .lb-play { position: absolute; right: 20px; bottom: 20px; width: 270px; display: flex; flex-direction: column; gap: 10px; }
   .lb-mode { background: rgba(8, 20, 60, 0.8); color: #fff; border: 3px solid rgba(255,255,255,0.3); border-radius: 10px; padding: 9px 14px; font-size: 16px; font-weight: bold; text-align: left; cursor: pointer; }
   .lb-mode small { display: block; font-size: 11px; font-weight: normal; }
@@ -58,13 +59,68 @@
   #friend-num { width: 100%; box-sizing: border-box; font-size: 22px; text-align: center; padding: 8px; border-radius: 6px; border: 2px solid #00ffcc; }
   #settings-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 5; }
   #settings-panel .lb-mode { width: 100%; }
-  #shop-btn { position: absolute; left: 16px; top: 376px; width: 214px; padding: 10px; font-size: 18px; font-weight: bold; color: #fff; background: #c0306a; border: 2px solid #ffd32a; border-radius: 10px; cursor: pointer; }
+  #shop-btn { position: absolute; left: 16px; top: 120px; width: 214px; padding: 10px; font-size: 18px; font-weight: bold; color: #fff; background: #c0306a; border: 2px solid #ffd32a; border-radius: 10px; cursor: pointer; }
   #shop-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 6; }
   .shop-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
   .shop-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,0.08); border-radius: 8px; padding: 6px 10px; }
   .shop-row small { display: block; opacity: 0.8; }
   .shop-row .btn { min-width: 96px; white-space: nowrap; }
-  @media (max-width: 700px) { #shop-btn { width: 138px; font-size: 14px; top: 360px; } }
+  @media (max-width: 700px) { #shop-btn { width: 138px; font-size: 14px; top: 90px; } }
+  /* ===== スマホ・タブレット ===== */
+  canvas { touch-action: none; }
+  body.touch, body.touch button { -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  body.touch { position: fixed; }
+  #touch-ui { display: none; }
+  body.touch:not(.lobby) #touch-ui { display: block; }
+  body.touch #ui, body.touch #pad { display: none; }
+  #stick { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: 26px; width: 130px; height: 130px; border-radius: 50%; background: rgba(20,30,45,0.35); border: 3px solid rgba(255,255,255,0.6); touch-action: none; z-index: 6; }
+  #knob { position: absolute; left: 38px; top: 38px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,0.8); pointer-events: none; }
+  .tbtn { position: absolute; width: 58px; height: 58px; border-radius: 50%; border: 2px solid #fff; background: rgba(20,30,45,0.6); color: #fff; font-size: 11px; font-weight: bold; padding: 0; z-index: 6; touch-action: none; white-space: nowrap; }
+  .tbtn.on { background: #ffb400; color: #2b1b00; }
+  #t-fire { right: 24px; bottom: 80px; width: 92px; height: 92px; font-size: 20px; background: rgba(255,70,85,0.8); }
+  #t-fire2 { left: 24px; bottom: 175px; background: rgba(255,70,85,0.6); }
+  #t-jump { right: 40px; bottom: 16px; }
+  #t-dash { left: 98px; bottom: 175px; }
+  #t-aim { right: 128px; bottom: 112px; }
+  #t-reload { right: 128px; bottom: 42px; }
+  #t-heal { right: 30px; bottom: 186px; border-color: #2ecc71; }
+  #t-flash { right: 100px; bottom: 186px; }
+  #t-smoke { right: 170px; bottom: 186px; }
+  body.touch #bottom-ui { bottom: 4px; gap: 3px; font-size: 12px; }
+  body.touch #bottom-ui .bar-row { padding: 3px 8px; gap: 6px; }
+  body.touch #btn-zoom, body.touch #btn-heal, body.touch #btn-flash, body.touch #btn-smoke, body.touch #btn-reload { display: none; }
+  #rotate-msg { display: none; position: absolute; inset: 0; z-index: 25; background: rgba(10,15,25,0.95); color: #fff; font-size: 20px; font-weight: bold; justify-content: center; align-items: center; text-align: center; }
+  @media (orientation: portrait) { body.touch:not(.lobby) #rotate-msg { display: flex; } }
+  @media (max-width: 900px), (max-height: 520px) {
+    body.touch #bottom-ui { left: 50%; width: max-content; }
+    body.touch #bottom-ui .btn { padding: 4px 6px; font-size: 10px; }
+  }
+  @media (max-height: 520px) {
+    .lb-title { font-size: 20px; top: 10px; }
+    .lb-profile { top: 8px; left: 8px; width: 210px; padding: 8px 10px; }
+    #shop-btn { top: 118px; left: 8px; width: 150px; font-size: 14px; }
+    #avatar-btn { top: 8px; right: 8px; width: 52px; height: 52px; }
+    #avatar-menu { top: 66px; right: 8px; }
+    .lb-play { width: 210px; right: 8px; bottom: 6px; gap: 5px; }
+    .lb-mode { padding: 4px 10px; font-size: 13px; }
+    .lb-mode small { display: none; }
+    #play-btn { font-size: 20px; padding: 9px; }
+    .menu-card { max-height: 86vh; overflow: auto; padding: 10px 18px; gap: 8px; }
+  }
+  #victory { position: fixed; inset: 0; z-index: 24; display: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding: 2vh 0; pointer-events: none; color: #fff; text-shadow: 2px 2px 0 #000; font-weight: bold; }
+  #v-art { width: min(440px, 86vw, 80vh); animation: v-drop 0.9s cubic-bezier(.2,1.6,.4,1) both; }
+  #v-rays { transform-origin: 200px 100px; animation: v-spin 14s linear infinite; }
+  #v-info { font-size: 20px; }
+  #v-buttons { display: none; flex-direction: column; gap: 10px; width: min(300px, 80vw); margin-top: auto; margin-bottom: 6vh; pointer-events: auto; cursor: auto; }
+  #victory.choose { background: rgba(10,15,25,0.55); pointer-events: auto; cursor: auto; }
+  #victory.choose #v-buttons { display: flex; }
+  @keyframes v-drop { from { transform: translateY(-120%) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes v-spin { to { transform: rotate(360deg); } }
+  body.win #ui, body.win #pad, body.win #bottom-ui, body.win #touch-ui, body.win #top-right, body.win #hit-msg { display: none !important; }
+  #upgrade { position: fixed; inset: 0; z-index: 24; display: none; flex-direction: column; justify-content: center; align-items: center; gap: 12px; background: rgba(8,16,12,0.82); color: #fff; font-weight: bold; cursor: auto; }
+  #upgrade .menu-btn { width: min(320px, 84vw); }
+  #victory.lose #v-art { display: none; }
+  #victory.lose #v-info { margin-top: 18vh; text-align: center; padding: 0 16px; }
 </style>
 </head>
 <body oncontextmenu="return false;">
@@ -72,9 +128,8 @@
 <div id="ui">
   <b>【VALORANT風 3D FPS バトロワ（大きな街版）】<br>
   ・<b>[バトロワモード]</b> 降下中はWASDで移動 ｜ 宝箱で武器とシールド ｜ <b>[4]</b> ピストル<br>
-  ・<b>[ドパガキモード限定・3連続キル]</b> FEVER！ 弾無限＆連射2倍＆敵の弾は無効／敵が大集合</b><br>
   ・<b>[画面クリック]</b> マウス固定（上下左右に視点移動） ｜ <b>[Esc]</b> 解除<br>
-  ・<b>[WASD]</b> 移動 ｜ <b>[1/2/3]</b> 武器 ｜ <b>[R]</b> リロード ｜ <b>[Q]</b> フラッシュ ｜ <b>[E]</b> スモーク<br>
+  ・<b>[WASD]</b> 移動 ｜ <b>[Space]</b> ジャンプ ｜ <b>[Shift]</b> ダッシュ ｜ <b>[1/2/3]</b> 武器 ｜ <b>[R]</b> リロード ｜ <b>[Q]</b> フラッシュ ｜ <b>[E]</b> スモーク<br>
   ・<b>[右クリック長押し / Zキー長押し]</b> 狙いながら左クリックで射撃可能！<br>
   ・<b>[宝箱]</b> 低確率で回復キット ｜ <b>[H]</b> 3秒回復 ｜ <b>[P]</b> 一時停止
 </div>
@@ -89,6 +144,20 @@
   <div></div><button class="pad-btn" id="m-up">↑</button><div></div>
   <button class="pad-btn" id="m-left">←</button><button class="pad-btn" id="m-down">↓</button><button class="pad-btn" id="m-right">→</button>
 </div>
+
+<div id="touch-ui">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tbtn" id="t-fire">撃つ</button>
+  <button class="tbtn" id="t-jump">ジャンプ</button>
+  <button class="tbtn" id="t-dash">ダッシュ</button>
+  <button class="tbtn" id="t-fire2">撃つ</button>
+  <button class="tbtn" id="t-aim">🔍狙う</button>
+  <button class="tbtn" id="t-reload">リロード</button>
+  <button class="tbtn" id="t-heal">✚回復<br><span id="t-medkits">0</span></button>
+  <button class="tbtn" id="t-flash">フラッシュ</button>
+  <button class="tbtn" id="t-smoke">スモーク</button>
+</div>
+<div id="rotate-msg">📱 スマホを横向きにしてね</div>
 
 <div id="heal-cast">
   <div id="heal-text">回復キット使用中... 3.0秒</div>
@@ -135,10 +204,6 @@
     <div class="lb-xp"><div id="xp-fill"></div></div>
   </div>
   <div class="lb-title">バトロワ FPS <span>ロビー</span></div>
-  <div class="lb-locker lb-panel">
-    <b>ロッカー（敵の姿）</b>
-    <div id="skin-list"></div>
-  </div>
   <button id="avatar-btn" title="メニュー"><canvas id="avatar" width="128" height="128"></canvas></button>
   <div id="avatar-menu">
     <div class="num-box">あなたの番号<b id="menu-num"></b></div>
@@ -167,8 +232,12 @@
     <div class="menu-card">
       <h2 style="margin:0;">⚙️ 設定</h2>
       <div>画質を選んでね</div>
-      <button class="lb-mode" id="q-high">✨ きれい<small>遠くまで表示・細かい描き込み</small></button>
-      <button class="lb-mode" id="q-lite">🚀 軽量化<small>表示距離と描き込みを減らして軽くする</small></button>
+      <b>操作</b>
+      <button class="lb-mode" id="ctl-pc">🖱 パソコン<small>マウスとキーボード</small></button>
+      <button class="lb-mode" id="ctl-touch">📱 スマホ・タブレット<small>画面のスティックとボタン</small></button>
+      <b>画質</b>
+      <button class="lb-mode" id="q-high">✨ 普通（きれい）<small>くっきり・景色や影まで描く</small></button>
+      <button class="lb-mode" id="q-lite">🚀 軽量化<small>画面が荒くなるかわりに軽い（チーム戦はそのまま）</small></button>
       <button class="menu-btn" id="settings-close">閉じる</button>
     </div>
   </div>
@@ -177,15 +246,16 @@
     <div class="menu-card" style="max-height:88vh;overflow:auto;width:min(420px,92vw);">
       <h2 style="margin:0;">🛒 ショップ</h2>
       <div id="wallet" style="font-weight:bold;color:#ffd32a;"></div>
+      <b>スキン（敵の姿・レベルで解放）</b><div id="skin-list" class="shop-list"></div>
       <b>武器（1番の枠に装備）</b><div id="gun-list" class="shop-list"></div>
       <b>銃の色</b><div id="color-list" class="shop-list"></div>
       <button class="menu-btn sec" id="shop-close">閉じる</button>
     </div>
   </div>
   <div class="lb-play">
-    <button class="lb-mode" id="mode-dopa">🔥 ドパガキモード<small>ボーナスタイム（FEVER）あり</small></button>
     <button class="lb-mode" id="mode-team">🔵🔴 チーム戦<small>建物の中で5対5・3分でキル数が多い方の勝ち</small></button>
-    <button class="lb-mode" id="mode-br">🪂 バトロワモード<small>100人・降下・装備集め</small></button>
+    <button class="lb-mode" id="mode-zombie">🧟 ゾンビモード<small>夜の墓場・何ウェーブ生き残れるか</small></button>
+    <button class="lb-mode" id="mode-br">🪂 バトロワモード<small>30人・降下・装備集め</small></button>
     <button id="play-btn">ゲーム開始！</button>
   </div>
 </div>
@@ -196,6 +266,31 @@
     <button class="menu-btn" id="continue-btn">▶ 続ける（その場で復活）</button>
     <button class="menu-btn sec" id="lobby-btn">🏠 ロビーに戻る</button>
   </div>
+</div>
+<div id="victory">
+  <svg id="v-art" viewBox="0 0 400 240" role="img" aria-label="ビクロイ">
+    <g id="v-rays" fill="#ffe066" opacity="0.35"></g>
+    <path d="M150 52h100v26c0 34-20 58-50 62-30-4-50-28-50-62z" fill="#ffc21a" stroke="#7a4b00" stroke-width="5"/>
+    <path d="M150 66h-26c0 28 12 44 34 46M250 66h26c0 28-12 44-34 46" fill="none" stroke="#ffc21a" stroke-width="10"/>
+    <path d="M188 138h24v20h-24zM164 158h72v16h-72z" fill="#e8a400" stroke="#7a4b00" stroke-width="4"/>
+    <path d="M160 46l-6-34 24 18 22-26 22 26 24-18-6 34z" fill="#fff0a0" stroke="#7a4b00" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 68l8 17 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z" fill="#fff"/>
+    <path d="M40 176l34 4v44l-34 6 14-27zM360 176l-34 4v44l34 6-14-27z" fill="#8e1f2f"/>
+    <path d="M62 170q138-22 276 0v52q-138-18-276 0z" fill="#e0344a" stroke="#fff" stroke-width="4"/>
+    <text x="200" y="208" text-anchor="middle" font-size="44" font-weight="900" font-style="italic" fill="#fff" stroke="#5a0b18" stroke-width="6" paint-order="stroke">ビクロイ！</text>
+  </svg>
+  <div id="v-info"></div>
+  <div id="v-buttons">
+    <button class="menu-btn" id="v-again">▶ 続ける（もう1試合）</button>
+    <button class="menu-btn sec" id="v-lobby">🏠 ロビーに戻る</button>
+  </div>
+</div>
+<div id="upgrade">
+  <h2 id="up-title" style="margin:0;color:#8fe38f;"></h2>
+  <div>強化を1つ選んでね（HPも50回復）</div>
+  <button class="menu-btn" id="up-dmg">1：💥 攻撃力アップ</button>
+  <button class="menu-btn" id="up-armor">2：🛡 受けるダメージを減らす</button>
+  <button class="menu-btn" id="up-rate">3：⚡ 連射とリロードを速く</button>
 </div>
 <div id="loading" style="position:absolute;inset:0;background:linear-gradient(#10245e,#2a1b6b);display:none;flex-direction:column;justify-content:center;align-items:center;gap:18px;color:#fff;z-index:40;cursor:wait;">
   <div id="load-title" style="font-size:34px;font-weight:900;font-style:italic;">読み込み中…</div>
@@ -218,7 +313,15 @@ const healCastEl = document.getElementById('heal-cast');
 const healTextEl = document.getElementById('heal-text');
 const healBarFill = document.getElementById('heal-bar-fill');
 
-const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+let touchMode = false, inGame = false;
+let VW = 0, VH = 0, RES = 1; // VW/VH: 画面の大きさ、RES: 描くときの解像度の割合
+const resize = () => {
+  VW = window.innerWidth; VH = window.innerHeight;
+  const z = touchMode && inGame ? Math.min(1, Math.max(0.55, VH / 650)) : 1;
+  VW /= z; VH /= z;
+  canvas.width = Math.round(window.innerWidth * RES); canvas.height = Math.round(window.innerHeight * RES);
+  canvas.getContext('2d').setTransform(RES * z, 0, 0, RES * z, 0, 0);
+};
 resize();
 window.addEventListener('resize', resize);
 
@@ -406,7 +509,7 @@ const maxAmmoOf = i => (brMode && (i === 1 || i === 2) ? 1 : WEAPONS[i].maxAmmo)
 // バトロワのショットガン：近距離100 → 遠距離30
 const shotgunDamage = d => Math.round(100 - 70 * Math.max(0, Math.min(1, (d - 250) / 550)));
 let VIEW = 9500, HOUSE_LOD = 2600, DETAIL = 1900, liteMode = false;
-const DROP_HEIGHT = 900, BR_ENEMIES = 99;
+const DROP_HEIGHT = 900, BR_ENEMIES = 29;
 
 // 持っている武器だけボタンを明るくする
 function updateLoadout() {
@@ -478,12 +581,119 @@ function drawRoof(h, fov, cx, cy) {
   });
 }
 
+// 飾り：prop(x, z, 種類, 幅, 奥行き, 高さ, 追加) 当たり判定あり・弾と視線は通る
+function prop(x, z, kind, w, d, h, o = {}) { buildings.push({ x, z, w, d, h, th: THEMES.cover, kind, low: true, cull: 2400, ...o }); }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const CAR_COLORS = ['#d63031', '#0984e3', '#fdcb6e', '#00b894', '#dfe6e9', '#2d3436'];
+let ponds = [], camps = [];
+
+function decorateCity() {
+  const streets = [1400, 2500, 3600, 4700, 5800], rows = [-5850, -4550, -3250, -1950, -650, 650, 1950, 3250, 4550, 5850];
+  streets.forEach(sx => rows.forEach((z, j) => {
+    if (Math.abs(z) > 5000) return;
+    prop(sx - 135, z - 330, 'lamp', 14, 14, 230);
+    prop(sx + 135, z + 330, 'lamp', 14, 14, 230);
+    if (!areaAt(sx, z) && Math.random() < 0.55) { const side = pick([-1, 1]); prop(sx + side * 55, z + (Math.random() - 0.5) * 300, 'car', 78, 170, 75, { color: pick(CAR_COLORS) }); }
+  }));
+  // 家の庭（玄関の前はあける）
+  houses.forEach(h => [-1, 1].forEach(dx => [-1, 1].forEach(dz => {
+    const x = h.x + dx * 225, z = h.z + dz * 370;
+    if (Math.random() < 0.5) prop(x, z, 'leaf', 34, 34, 150 + Math.random() * 60, { color: pick(['#2e8b47', '#3aa655', '#4c9a2a', '#e17fa6']) });
+    else if (Math.random() < 0.6) prop(x, z, 'fence', 120, 12, 42);
+  })));
+  // 街の入口の公園
+  for (let z = -5400; z <= 5400; z += 600) {
+    prop(150 + Math.random() * 60, z + Math.random() * 150, 'leaf', 38, 38, 180 + Math.random() * 60, { color: pick(['#2e8b47', '#3aa655', '#4c9a2a']) });
+    if (z % 1200 === 0) prop(400, z + 300, 'bench', 40, 120, 45);
+    else prop(390, z + 300, 'barrel', 40, 40, 55, { color: '#4b7f52' });
+  }
+  [-3900, -1300, 1300, 3900].forEach(z => prop(330, z, 'fountain', 190, 190, 110, { cull: 5000 }));
+}
+
+function decorateWasteland() {
+  // 目印になる場所：キャンプ・廃墟・オアシス・見張り台・給水塔
+  camps = [[-1500, -1600], [-2600, 2900], [-4800, -3900], [-5200, 3600]];
+  camps.forEach(([x, z]) => {
+    prop(x - 170, z, 'tent', 170, 190, 110, { color: '#8a9a5b' });
+    prop(x + 170, z + 40, 'tent', 170, 190, 110, { color: '#b5835a' });
+    prop(x, z + 170, 'fire', 50, 50, 40, { cull: 5000 });
+    [[-60, -170], [-10, -190], [55, -165]].forEach(([a, b]) => prop(x + a, z + b, 'barrel', 42, 42, 60, { color: pick(['#a33b2b', '#2f5d8a', '#7a7a3a']) }));
+    prop(x + 230, z - 180, 'crate', 80, 80, 70);
+  });
+  [[-3300, -700], [-1700, 4600], [-3500, -5200]].forEach(([x, z]) => { // 廃墟（くずれた壁は隠れられる）
+    [[-260, -200, 180, 30, 150], [-60, -200, 120, 30, 90], [230, -200, 90, 30, 190], [-340, 30, 30, 200, 120], [300, 60, 30, 260, 70], [-140, 220, 200, 30, 60], [180, 220, 130, 30, 130]]
+      .forEach(([a, b, w, d, h]) => prop(x + a, z + b, 'ruin', w, d, h, { low: false, cull: 6000 }));
+    prop(x, z, 'ruin', 50, 50, 260, { low: false, cull: 6000 });
+  });
+  ponds = [[-2300, -3600], [-4400, 900]];
+  ponds.forEach(([x, z]) => {
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.3; prop(x + Math.cos(a) * 390, z + Math.sin(a) * 310, 'palm', 30, 30, 210 + Math.random() * 90, { cull: 5500 }); }
+  });
+  [[-900, 2000], [-3900, -1900], [-3000, 5600], [-5900, -800]].forEach(([x, z]) => prop(x, z, 'watch', 130, 130, 340, { cull: 7000 }));
+  [[-2100, 900], [-5600, 5300]].forEach(([x, z]) => prop(x, z, 'water', 190, 190, 380, { cull: 7000 }));
+  // 大きな台地
+  [[-5900, -5600, 900], [-6500, -2300, 700], [-6300, 1800, 850], [-5200, 6300, 750], [-1300, -6400, 650], [-2900, 6600, 600]].forEach(([x, z, w]) =>
+    buildings.push({ x, z, w, d: w * 0.8, h: 330 + w * 0.3, th: THEMES.cover, kind: 'mesa' }));
+  // 壊れた車
+  for (let i = 0; i < 22; i++) {
+    const x = -500 - Math.random() * 5600, z = (Math.random() - 0.5) * 11000;
+    if (!inLandmark(x, z) && !hitBld(x, z, 0)) prop(x, z, 'car', 170, 78, 70, { color: pick(['#8a5a3b', '#7d6b5a', '#6f7d6a']), rust: true });
+  }
+}
+
+// 名所：[名前, x, z, 半径]
+const AREAS = [
+  ['🏯 砦', -3200, -2550, 700], ['🌾 牧場', -3700, 2100, 800], ['📦 コンテナ置き場', 4150, -3900, 750],
+  ['🕰 時計塔広場', 3050, 0, 750], ['⛽ ガソリンスタンド', 1950, 3250, 520], ['🏝 オアシス', -2300, -3600, 600], ['🏝 オアシス', -4400, 900, 600],
+  ['⛺ キャンプ', -1500, -1600, 450], ['⛺ キャンプ', -2600, 2900, 450], ['⛺ キャンプ', -4800, -3900, 450], ['⛺ キャンプ', -5200, 3600, 450],
+  ['🏚 廃墟', -3300, -700, 500], ['🏚 廃墟', -1700, 4600, 500], ['🏚 廃墟', -3500, -5200, 500]
+];
+const areaAt = (x, z) => (AREAS.find(a => Math.hypot(x - a[1], z - a[2]) < a[3]) || [])[0];
+// 名所にする場所には家を建てない
+const PLAZA = [[3050, -650], [3050, 650], [1950, 3250], [4150, -3250], [4150, -4550]];
+const big = (x, z, kind, w, d, h, o = {}) => prop(x, z, kind, w, d, h, { low: false, cull: 9000, ...o });
+
+function landmarks() {
+  // 砦（4つの門と角の塔。中に入って戦える）
+  const fx = -3200, fz = -2550, R = 480;
+  [-1, 1].forEach(k => [-375, -225, 225, 375].forEach(o => {
+    big(fx + o, fz + k * R, 'fort', 150, 70, 170);
+    big(fx + k * R, fz + o, 'fort', 70, 150, 170);
+  }));
+  [-1, 1].forEach(a => [-1, 1].forEach(b => big(fx + a * R, fz + b * R, 'tower', 160, 160, 330)));
+  big(fx, fz, 'tower', 200, 200, 460);
+  [[-200, -180], [210, 170], [190, -220]].forEach(([a, b]) => prop(fx + a, fz + b, 'crate', 90, 90, 80));
+  // 牧場（納屋・サイロ・風車・ほし草）
+  const rx = -3700, rz = 2100;
+  big(rx - 260, rz - 200, 'barn', 460, 340, 210);
+  big(rx + 130, rz - 300, 'silo', 170, 170, 450);
+  big(rx + 420, rz + 260, 'mill', 130, 130, 480);
+  [[-420, 180], [-300, 210], [-360, 300], [120, 80], [230, 40], [-80, 420]].forEach(([a, b]) => prop(rx + a, rz + b, 'hay', 100, 100, 70));
+  for (let x = -560; x <= 560; x += 140) if (Math.abs(x) > 90) { prop(rx + x, rz + 560, 'fence', 120, 12, 42); prop(rx + x, rz - 560, 'fence', 120, 12, 42); }
+  // 時計塔広場
+  big(3050, 620, 'clock', 220, 220, 720);
+  prop(3050, -620, 'fountain', 190, 190, 110, { cull: 5000 });
+  [-1, 1].forEach(k => [-1000, -420, 420, 1000].forEach(z => prop(3050 + k * 300, z, Math.abs(z) > 500 ? 'leaf' : 'bench', 40, Math.abs(z) > 500 ? 40 : 120, Math.abs(z) > 500 ? 220 : 45, { color: '#e17fa6' })));
+  // ガソリンスタンド
+  big(1950, 3150, 'station', 90, 90, 230);
+  [-130, 130].forEach(x => prop(1950 + x, 3150, 'pump', 50, 80, 100));
+  big(1950, 3520, 'shop', 520, 190, 190);
+  // コンテナ置き場（すきまを走り回れる）
+  const cols = ['#c0392b', '#2471a3', '#1e8449', '#d68910', '#7d3c98'];
+  [[-230, -1150], [200, -1150], [-60, -800], [-260, -450], [240, -500], [20, -150], [-240, 150], [230, 220], [-20, 520], [-250, 850], [220, 820]].forEach(([a, b], i) => {
+    const x = 4150 + a, z = -3900 + b;
+    big(x, z, 'container', 270, 120, i % 3 ? 130 : 260, { color: cols[i % 5], top: i % 3 ? null : cols[(i + 2) % 5] });
+  });
+}
+// 名所の中に岩やサボテンを置かない
+const inLandmark = (x, z) => AREAS.slice(0, 2).some(a => Math.hypot(x - a[1], z - a[2]) < a[3] + 100);
+
 function buildBattleMap() {
   MAP_LIMIT = 8400;
   buildings.length = houses.length = decor.length = 0;
   // 街（右側）：入れる家とビル
   [850, 1950, 3050, 4150, 5250].forEach((x, i) => [-4550, -3250, -1950, -650, 650, 1950, 3250, 4550].forEach((z, j) =>
-    addHouse(x, z, WALL_COLORS[(i + j * 2) % 6], ROOF_COLORS[(i * 3 + j) % 4])));
+    PLAZA.some(p => p[0] === x && p[1] === z) || addHouse(x, z, WALL_COLORS[(i + j * 2) % 6], ROOF_COLORS[(i * 3 + j) % 4])));
   // ビル街（街の奥）：高層ビル
   [6300, 7100, 7900].forEach((x, c) => [-6500, -5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200, 6500].forEach((z, i) => {
     const th = [THEMES.city, THEMES.tower, THEMES.brick][(i + c) % 3];
@@ -496,9 +706,15 @@ function buildBattleMap() {
   const scatter = (n, kind, w, h) => {
     for (let i = 0; i < n; i++) {
       const k = 0.7 + Math.random() * 0.8, x = -350 - Math.random() * 6200, z = (Math.random() - 0.5) * 13000;
+      if (inLandmark(x, z) || buildings.some(b => Math.abs(b.x - x) < b.w / 2 + 120 && Math.abs(b.z - z) < b.d / 2 + 120) || ponds.some(p => Math.hypot(p[0] - x, p[1] - z) < 450)) continue;
       buildings.push({ x, z, w: w * k, d: w * k, h: h * k, th: THEMES.cover, kind, low: kind !== 'rock' });
     }
   };
+  decorateCity();
+  buildGrid();
+  decorateWasteland();
+  buildGrid();
+  landmarks();
   scatter(120, 'rock', 170, 140);
   scatter(75, 'tree', 36, 200);
   scatter(65, 'cactus', 30, 150);
@@ -516,6 +732,53 @@ function drawGround(fov, cx, hz) {
   flat(0, L, -L, L, '#8d9296');
   [1400, 2500, 3600, 4700, 5800, 6700, 7500].forEach(x => flat(x - 110, x + 110, -L, L, '#43474b'));
   [-5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200].forEach(z => flat(150, L, z - 100, z + 100, '#43474b'));
+  const near = (x, z, m) => Math.hypot(x - player.x, z - player.z) < m && toCam(x, 0, z).rz > -300;
+  const oval = (x, z, rx, rz, color) => {
+    const pts = [];
+    for (let i = 0; i < 14; i++) pts.push([x + Math.cos(i / 7 * Math.PI) * rx, 0, z + Math.sin(i / 7 * Math.PI) * rz]);
+    fillPoly3D(pts, color, fov, cx, hz);
+  };
+  // 荒野：砂の濃淡と土の道
+  for (let i = 0; i < 90; i++) {
+    const x = -300 - (i * 911) % 7900, z = (i * 2377) % 16000 - 8000;
+    if (near(x, z, 4200)) oval(x, z, 260 + i % 5 * 60, 150 + i % 3 * 60, i % 3 ? 'rgba(150,100,40,0.22)' : 'rgba(255,230,170,0.3)');
+  }
+  [[0, 0, -1500, -1600], [-1500, -1600, -3300, -700], [-3300, -700, -4400, 900], [-4400, 900, -2600, 2900], [-1500, -1600, -2300, -3600], [-2300, -3600, -4800, -3900], [-2600, 2900, -5200, 3600]].forEach(([ax, az, bx, bz]) => {
+    const n = 5, len = Math.hypot(bx - ax, bz - az), ox = -(bz - az) / len * 80, oz = (bx - ax) / len * 80;
+    for (let i = 0; i < n; i++) {
+      const p = t => [ax + (bx - ax) * t, az + (bz - az) * t], a = p(i / n), b = p((i + 1) / n);
+      fillPoly3D([[a[0] + ox, 0, a[1] + oz], [b[0] + ox, 0, b[1] + oz], [b[0] - ox, 0, b[1] - oz], [a[0] - ox, 0, a[1] - oz]], '#b98a4c', fov, cx, hz);
+    }
+  });
+  ponds.forEach(([x, z]) => { oval(x, z, 440, 350, '#6fae4a'); oval(x, z, 320, 240, '#2e86c1'); oval(x - 60, z - 30, 150, 90, '#5dade2'); });
+  // 街：公園の芝生・歩道・道路の白線・横断歩道
+  flat(60, 520, -5600, 5600, '#5da648');
+  [1400, 2500, 3600, 4700, 5800].forEach(x => {
+    [-1, 1].forEach(k => flat(x + (k < 0 ? -170 : 110), x + (k < 0 ? -110 : 170), -5800, 5800, '#b9b7b0'));
+    for (let z = Math.floor((player.z - 1300) / 220) * 220; z < player.z + 1300; z += 220) if (near(x, z, 1400)) flat(x - 5, x + 5, z, z + 110, '#f1c40f');
+    [-5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200].forEach(z => {
+      if (near(x, z, 1100)) [-1, 1].forEach(k => { for (let i = -80; i <= 65; i += 36) flat(x + i, x + i + 18, z + k * 150 - 35, z + k * 150 + 35, '#dfe4ea'); });
+    });
+  });
+  if (near(3050, 0, 4000)) { flat(2670, 3430, -1200, -100, '#d8cfc0'); flat(2670, 3430, 100, 1200, '#d8cfc0'); }
+  if (near(1950, 3250, 3500)) flat(1560, 2340, 2950, 3400, '#5d6366');
+  if (near(4150, -3900, 4500)) flat(3720, 4590, -5150, -2750, '#9c9488');
+  if (near(-3200, -2550, 4500)) flat(-3680, -2720, -3030, -2070, '#b99b6b');
+  if (near(-3700, 2100, 4500)) {
+    flat(-4350, -3050, 1500, 2700, '#8fae4a');
+    for (let x = -3650; x <= -3100; x += 90) flat(x, x + 40, 2250, 2620, '#7a5232');
+  }
+  // 草むら・小石（近くだけ）
+  if (!liteMode) {
+    const gx = Math.floor(player.x / 260), gz = Math.floor(player.z / 260);
+    for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) {
+      const a = gx + i, b = gz + j, h = Math.abs((a * 73856093) ^ (b * 19349663)) % 97;
+      const x = a * 260 + h * 2, z = b * 260 + (h * 7) % 230;
+      if (x > -60 || h % 2 || toCam(x, 0, z).rz < 20) continue;
+      if (h % 3) [-12, 0, 12].forEach(o => fillPoly3D([[x + o - 5, 0, z], [x + o + 5, 0, z], [x + o * 1.8, 20 + h % 14, z]], h % 5 ? '#8f8a3a' : '#a9772f', fov, cx, hz));
+      else oval(x, z, 14 + h % 9, 10 + h % 7, '#8a6f4a');
+    }
+  }
   houses.forEach(h => {
     if (Math.hypot(h.x - player.x, h.z - player.z) < 2500) flat(h.x - HOUSE_W / 2, h.x + HOUSE_W / 2, h.z - HOUSE_D / 2, h.z + HOUSE_D / 2, '#a9774a');
     if (Math.hypot(h.x - player.x, h.z - player.z) < (liteMode ? 0 : 900)) {
@@ -526,10 +789,242 @@ function drawGround(fov, cx, hz) {
   });
 }
 
+function drawHorizon(fov, cx, hz) {
+  const sx = a => { const d = Math.atan2(Math.sin(a - player.angle), Math.cos(a - player.angle)); return Math.abs(d) < 1.3 ? cx + Math.tan(d) * fov : null; };
+  const k = fov / 560;
+  if (zombieMode) { // 月と星
+    for (let i = 0; i < 40; i++) { const x = sx(i * 0.163); if (x !== null) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x, hz - (60 + (i * 97) % 300) * k, 2, 2); } }
+    const m = sx(0.5);
+    if (m !== null) [[60, 'rgba(220,230,255,0.18)'], [34, '#f1f3d8']].forEach(([r, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(m, hz - 220 * k, r * k, 0, 7); ctx.fill(); });
+    return;
+  }
+  if (feverT <= 0 && !liteMode) {
+    const sun = sx(-0.9);
+    if (sun !== null) [[70, 'rgba(255,240,170,0.3)'], [38, '#fff3b0']].forEach(([r, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sun, hz - 260 * k, r * k, 0, 7); ctx.fill(); });
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 9; i++) {
+      const x = sx(i * 0.71 + performance.now() / 90000);
+      if (x === null) continue;
+      const y = hz - (150 + (i * 53) % 130) * k;
+      ctx.beginPath();
+      [[-45, 4, 28], [0, -8, 40], [45, 5, 30]].forEach(([ox, oy, r]) => { ctx.moveTo(x + (ox + r) * k, y + oy * k); ctx.ellipse(x + ox * k, y + oy * k, r * k, r * 0.6 * k, 0, 0, 7); });
+      ctx.fill();
+    }
+  }
+  if (!brIsland) [['#8d9fc4', 120, 3, 0.7], ['#9a7a68', 62, 5, 2.1]].forEach(([color, tall, f, ph]) => {
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-20, hz + 1);
+    for (let x = -20; x <= VW + 30; x += 16) {
+      const d = Math.atan((x - cx) / fov), a = player.angle + d;
+      const h = tall * (0.45 + 0.3 * Math.abs(Math.sin(a * f + ph)) + 0.25 * Math.abs(Math.sin(a * (f * 2 + 1) - ph)));
+      ctx.lineTo(x, hz - h * k / Math.cos(d));
+    }
+    ctx.lineTo(VW + 30, hz + 1); ctx.fill();
+  });
+}
+
+// ドパガキの地面：芝の濃淡と草
+function drawGrass(fov, cx, hz) {
+  const gx = Math.floor(player.x / 300), gz = Math.floor(player.z / 300);
+  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) {
+    const a = gx + i, b = gz + j, h = Math.abs((a * 73856093) ^ (b * 19349663)) % 97;
+    const x = a * 300 + h * 2, z = b * 300 + (h * 7) % 260;
+    if (toCam(x, 0, z).rz < -150) continue;
+    if (h % 3 === 0) fillPoly3D([[x - 130, 0, z], [x, 0, z - 90], [x + 140, 0, z], [x, 0, z + 100]], h % 2 ? 'rgba(20,110,30,0.22)' : 'rgba(190,255,120,0.2)', fov, cx, hz);
+    else if (toCam(x, 0, z).rz > 20) [-12, 0, 12].forEach(o => fillPoly3D([[x + o - 5, 0, z], [x + o + 5, 0, z], [x + o * 1.8, 18 + h % 12, z]], h % 7 ? '#2e9b2a' : '#f6e05e', fov, cx, hz));
+  }
+}
+
 function drawCeiling(h, fov, cx, hz) {
   fillPoly3D([[h.x - HOUSE_W / 2, WALL_H, h.z - HOUSE_D / 2], [h.x + HOUSE_W / 2, WALL_H, h.z - HOUSE_D / 2], [h.x + HOUSE_W / 2, WALL_H, h.z + HOUSE_D / 2], [h.x - HOUSE_W / 2, WALL_H, h.z + HOUSE_D / 2]],
     '#8a6a4c', fov, cx, hz, '#3a2a20');
 }
+
+// box(横ずれ, 高さ, 奥ずれ, 幅, 高さ, 奥行き, 色...) / poly(点, 色)
+const PROPS = {
+  grave(b, box, poly) {
+    box(0, 0, 0, b.w + 16, 10, b.d + 16, '#4b5258', '#3a4045');
+    box(0, 10, 0, b.w, b.h - 22, b.d, '#8d969c', '#6b7378', '#a3acb2');
+    box(0, b.h - 12, 0, b.w * 0.6, 12, b.d, '#8d969c', '#6b7378', '#a3acb2');
+    const z = (player.z > b.z ? 1 : -1) * (b.d / 2 + 1), y = b.h * 0.6;
+    poly([[-4, y - 18, z], [4, y - 18, z], [4, y + 18, z], [-4, y + 18, z]], '#4b5258'); poly([[-14, y, z], [14, y, z], [14, y + 7, z], [-14, y + 7, z]], '#4b5258');
+  },
+  fort(b, box) {
+    box(0, 0, 0, b.w, b.h, b.d, '#c2a477', '#9c825c', '#d8bd90');
+    const long = b.w > b.d;
+    [-50, 0, 50].forEach(o => box(long ? o : 0, b.h, long ? 0 : o, long ? 30 : b.w, 28, long ? b.d : 30, '#c2a477', '#9c825c', '#d8bd90'));
+  },
+  tower(b, box, poly) {
+    box(0, 0, 0, b.w, b.h, b.d, '#b89a6e', '#927954', '#d8bd90');
+    box(0, b.h, 0, b.w + 36, 34, b.d + 36, '#c9ab7e', '#a0865e', '#d8bd90');
+    const f = player.z > b.z ? 1 : -1, z = f * (b.d / 2 + 1);
+    [0.35, 0.65].forEach(k => poly([[-14, b.h * k, z], [14, b.h * k, z], [14, b.h * k + 46, z], [-14, b.h * k + 46, z]], '#3b2c1c'));
+    box(0, b.h + 34, 0, 7, 110, 7, '#5c432a'); box(30, b.h + 100, 0, 56, 36, 4, '#d63031');
+  },
+  barn(b, box, poly) {
+    const w = b.w / 2, d = b.d / 2, h = b.h, top = h + 130, fx = player.x > b.x ? 1 : -1, fz = player.z > b.z ? 1 : -1;
+    box(0, 0, 0, b.w, h, b.d, '#a93226', '#85261d', '#a93226');
+    if ((player.z - b.z) * fz > d) {
+      const z = fz * (d + 1);
+      poly([[-85, 0, z], [85, 0, z], [85, 150, z], [-85, 150, z]], '#6e1f17', '#f2eee3');
+      poly([[-85, 0, z], [-70, 0, z], [85, 150, z], [70, 150, z]], '#f2eee3');
+      poly([[85, 0, z], [70, 0, z], [-85, 150, z], [-70, 150, z]], '#f2eee3');
+    }
+    poly([[fx * w, h, -d], [fx * w, h, d], [fx * w, top, 0]], '#922b21', '#f2eee3');
+    [-fz, fz].forEach(k => poly([[-w - 20, h - 8, k * (d + 25)], [w + 20, h - 8, k * (d + 25)], [w + 20, top, 0], [-w - 20, top, 0]], k === fz ? '#566573' : '#46525e', 'rgba(0,0,0,0.5)'));
+  },
+  silo(b, box) {
+    [0, 0.78].forEach(a => box(0, 0, 0, 150, b.h, 150, '#cfd4d8', '#a4abb1', '#dfe4e8', a));
+    [110, 250, 390].forEach(y => box(0, y, 0, 158, 9, 158, '#7f8c8d', '#616c6d', '#95a5a6', 0.39));
+    box(0, b.h, 0, 110, 40, 110, '#a93226', '#85261d', '#c0392b', 0.39); box(0, b.h + 40, 0, 56, 26, 56, '#a93226', '#85261d', '#c0392b', 0.39);
+  },
+  mill(b, box, poly) {
+    box(0, 0, 0, 120, b.h * 0.45, 120, '#efe6d2', '#cbc0a8', '#efe6d2');
+    box(0, b.h * 0.45, 0, 90, b.h * 0.4, 90, '#efe6d2', '#cbc0a8', '#efe6d2');
+    box(0, b.h * 0.85, 0, 105, 60, 105, '#8c3b2a', '#6d2d20', '#a84a36');
+    const f = player.z > b.z ? 1 : -1, y = b.h * 0.85, t = performance.now() / 1400;
+    for (let i = 0; i < 4; i++) {
+      const a = t + i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), z = f * 68;
+      poly([[c * 20 - s * 5, y + s * 20 + c * 5, z], [c * 220 - s * 5, y + s * 220 + c * 5, z], [c * 220 + s * 45, y + s * 220 - c * 45, z], [c * 60 + s * 45, y + s * 60 - c * 45, z]], '#f7f3ea', '#6d5133');
+    }
+    box(0, y - 12, f * 70, 24, 24, 10, '#5c432a');
+  },
+  hay(b, box) {
+    box(0, 0, 0, 100, 68, 100, '#e1b84a', '#b9932f', '#f0d071', 0.25);
+    box(0, 30, 0, 103, 7, 103, '#8d6e2a', '#73591f', '#8d6e2a', 0.25);
+  },
+  clock(b, box, poly) {
+    box(0, 0, 0, 220, 70, 220, '#9a8f85', '#7b726a', '#b5aaa0');
+    box(0, 70, 0, 150, 470, 150, '#c96f4a', '#a4573a', '#d98560');
+    box(0, 540, 0, 180, 140, 180, '#efe6d2', '#cbc0a8', '#efe6d2');
+    box(0, 680, 0, 200, 24, 200, '#2f4858', '#22353f', '#3f6074');
+    box(0, 704, 0, 130, 50, 130, '#2f4858', '#22353f', '#3f6074'); box(0, 754, 0, 60, 60, 60, '#2f4858', '#22353f', '#3f6074');
+    const face = (axis, k) => {
+      const p = (u, v) => axis ? [k * 91, 610 + v, u] : [u, 610 + v, k * 91];
+      poly(Array.from({ length: 16 }, (_, i) => p(Math.cos(i / 8 * Math.PI) * 55, Math.sin(i / 8 * Math.PI) * 55)), '#fffdf5', '#2d3436');
+      poly([p(-4, 0), p(4, 0), p(3, 42), p(-3, 42)], '#2d3436'); poly([p(0, -4), p(30, -3), p(30, 3), p(0, 4)], '#2d3436');
+    };
+    face(false, player.z > b.z ? 1 : -1); face(true, player.x > b.x ? 1 : -1);
+  },
+  station(b, box, poly) {
+    const y = b.h;
+    [-230, 230].forEach(x => box(x, 0, 0, 24, y, 24, '#dfe6e9', '#b2bec3'));
+    if (player.eyeY < y) poly([[-290, y, -170], [290, y, -170], [290, y, 170], [-290, y, 170]], '#ecf0f1');
+    box(0, y, 0, 580, 34, 340, '#e74c3c', '#c0392b', '#ecf0f1');
+    box(0, y + 34, 0, 200, 70, 24, '#f9ca24', '#d4a817');
+  },
+  pump(b, box) {
+    box(0, 0, 0, 50, 90, 80, '#e74c3c', '#b83b2e', '#ecf0f1'); box(0, 52, 0, 54, 28, 60, '#1e272e', '#111');
+    box(0, 90, 0, 56, 12, 86, '#ecf0f1', '#bdc3c7');
+  },
+  shop(b, box, poly) {
+    box(0, 0, 0, b.w, b.h, b.d, '#f5e6c8', '#d3c3a3', '#b0a58f');
+    box(0, b.h, 0, b.w + 16, 22, b.d + 16, '#16a085', '#117a65', '#1abc9c');
+    const f = player.z > b.z ? 1 : -1, z = f * (b.d / 2 + 1);
+    const rect = (x0, x1, y0, y1, c) => poly([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], c, '#2d3436');
+    rect(-230, -70, 45, 130, '#7fc8ff'); rect(70, 230, 45, 130, '#7fc8ff'); rect(-40, 40, 0, 125, '#6b4a2b');
+    rect(-200, 200, 145, 178, '#16a085');
+  },
+  container(b, box, poly) {
+    const one = (y, color) => {
+      box(0, y, 0, b.w, 126, b.d, color, 'rgba(0,0,0,0.55)', color);
+      const f = player.z > b.z ? 1 : -1, z = f * (b.d / 2 + 1);
+      for (let x = -b.w / 2 + 25; x < b.w / 2 - 10; x += 40) poly([[x, y + 10, z], [x + 9, y + 10, z], [x + 9, y + 116, z], [x, y + 116, z]], 'rgba(0,0,0,0.22)');
+    };
+    one(0, b.color);
+    if (b.top) one(130, b.top);
+  },
+  car(b, box) {
+    const long = b.d > b.w, L = long ? b.d : b.w, W = long ? b.w : b.d;
+    const at = (u, v) => long ? [v, u] : [u, v], size = (l, w) => long ? [w, l] : [l, w];
+    const part = (u, v, y, l, h, w, c, s, t) => { const [x, z] = at(u, v), [sw, sd] = size(l, w); box(x, y, z, sw, h, sd, c, s, t); };
+    const wheels = near => [-0.3, 0.3].forEach(k => {
+      const sign = (long ? player.x - b.x : player.z - b.z) > 0 ? 1 : -1;
+      part(L * k, (near ? sign : -sign) * W * 0.48, 0, 34, 30, 14, '#17181a', '#0d0e0f', '#2b2d30');
+    });
+    wheels(false);
+    part(0, 0, 16, L, 30, W, b.color, 'rgba(0,0,0,0.55)', b.color);
+    part(-L * 0.08, 0, 46, L * 0.5, 28, W * 0.9, b.rust ? '#3b3a36' : '#9fd3ff', b.rust ? '#2c2b28' : '#6fa8d6', b.color);
+    wheels(true);
+  },
+  lamp(b, box) {
+    box(0, 0, 0, 12, 230, 12, '#4a5258', '#343a40');
+    box(0, 226, 0, 46, 14, 26, '#2d3436', '#1e2426', '#636e72');
+    box(0, 214, 0, 30, 12, 18, '#ffeaa7', '#fdcb6e');
+  },
+  leaf(b, box) {
+    box(0, 0, 0, 18, b.h * 0.5, 18, '#7a5234', '#5e3f28');
+    box(0, b.h * 0.4, 0, 110, b.h * 0.32, 110, b.color, 'rgba(0,60,20,0.85)', b.color, 0.5);
+    if (Math.hypot(b.x - player.x, b.z - player.z) < 1300) box(0, b.h * 0.72, 0, 72, b.h * 0.28, 72, b.color, 'rgba(0,60,20,0.85)', b.color, 0.1);
+  },
+  palm(b, box, poly) {
+    for (let i = 0; i < 5; i++) box(i * 5, b.h * i / 5, 0, 24 - i * 2, b.h / 5 + 2, 24 - i * 2, i % 2 ? '#8b6b43' : '#7a5c38', '#5f472b');
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), x = 22, y = b.h;
+      poly([[x, y + 8, 0], [x + c * 60 - s * 20, y + 28, s * 60 + c * 20], [x + c * 135, y - 28, s * 135], [x + c * 60 + s * 20, y + 28, s * 60 - c * 20]], i % 2 ? '#2f9e44' : '#37b24d');
+    }
+  },
+  fence(b, box) {
+    (Math.hypot(b.x - player.x, b.z - player.z) < 1100 ? [-55, -18, 18, 55] : [-55, 55]).forEach(x => box(x, 0, 0, 9, 42, 9, '#e9e4d8', '#c9c2b2'));
+    [14, 30].forEach(y => box(0, y, 0, 120, 7, 5, '#e9e4d8', '#c9c2b2'));
+  },
+  bench(b, box) {
+    [-45, 45].forEach(z => box(0, 0, z, 34, 24, 10, '#2d3436'));
+    box(0, 24, 0, 40, 8, 120, '#a9743f', '#8a5d30', '#c08a50');
+    box(18, 32, 0, 8, 28, 120, '#a9743f', '#8a5d30');
+  },
+  fountain(b, box) {
+    box(0, 0, 0, 190, 28, 190, '#c8c5bd', '#a5a29a', '#4fc3f7');
+    box(0, 28, 0, 34, 58, 34, '#d8d5cd', '#b5b2aa');
+    box(0, 82, 0, 80, 12, 80, '#c8c5bd', '#a5a29a', '#7fd8ff');
+    const t = performance.now() / 130;
+    for (let i = 0; i < 4; i++) box(0, 94 + ((t + i * 5) % 20), 0, 9 - i, 10, 9 - i, 'rgba(170,230,255,0.8)');
+  },
+  barrel(b, box) {
+    box(0, 0, 0, b.w, b.h, b.d, b.color, 'rgba(0,0,0,0.6)', '#888', 0.4);
+    [10, b.h - 14].forEach(y => box(0, y, 0, b.w + 3, 5, b.d + 3, '#555', '#3d3d3d', '#777', 0.4));
+  },
+  crate(b, box, poly) {
+    box(0, 0, 0, b.w, b.h, b.d, '#b07d46', '#8c6236', '#c9965c');
+    const z = (player.z > b.z ? 1 : -1) * (b.d / 2 + 1), w = b.w / 2;
+    poly([[-w, 0, z], [-w + 10, 0, z], [w, b.h, z], [w - 10, b.h, z]], '#6d4a26');
+  },
+  tent(b, box, poly) {
+    const w = b.w / 2, d = b.d / 2, h = b.h, side = player.x > b.x ? 1 : -1, front = player.z > b.z ? 1 : -1;
+    const roof = k => poly([[k * w, 0, -d], [k * w, 0, d], [0, h, d], [0, h, -d]], k > 0 ? b.color : 'rgba(60,55,35,0.95)', 'rgba(0,0,0,0.5)');
+    roof(-side); roof(side);
+    poly([[-w, 0, front * d], [w, 0, front * d], [0, h, front * d]], b.color, 'rgba(0,0,0,0.5)');
+    poly([[-w * 0.35, 0, front * (d + 1)], [w * 0.35, 0, front * (d + 1)], [0, h * 0.65, front * (d + 1)]], '#2b2418');
+  },
+  fire(b, box) {
+    const t = performance.now() / 90;
+    box(0, 0, 0, 56, 9, 14, '#5b3a22', '#402817', '#6d4628', 0.7); box(0, 0, 0, 56, 9, 14, '#5b3a22', '#402817', '#6d4628', -0.7);
+    box(0, 9, 0, 26, 24 + Math.sin(t) * 6, 26, '#ff7a1a', '#e8590c', '#ffa94d', t / 9);
+    box(0, 9, 0, 12, 40 + Math.sin(t * 1.7) * 9, 12, '#ffd43b', '#fab005', '#ffec99', -t / 7);
+    for (let i = 0; i < 4; i++) { const y = (t * 6 + i * 70) % 280; box(y * 0.25, 70 + y, 0, 18 + y / 8, 18 + y / 8, 18 + y / 8, `rgba(120,120,120,${0.45 - y / 700})`); } // 煙
+  },
+  ruin(b, box) {
+    box(0, 0, 0, b.w, b.h, b.d, '#b9a182', '#93806a', '#cdb79a');
+    box(-b.w * 0.2, b.h, 0, b.w * 0.4, 22, b.d, '#ab9476', '#877560', '#c2ab8e');
+  },
+  watch(b, box) {
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].sort((p, q) => ((q[0] * 50 + b.x - player.x) ** 2 + (q[1] * 50 + b.z - player.z) ** 2) - ((p[0] * 50 + b.x - player.x) ** 2 + (p[1] * 50 + b.z - player.z) ** 2))
+      .forEach(([x, z]) => box(x * 50, 0, z * 50, 16, 250, 16, '#7a5a38', '#5c432a'));
+    box(0, 240, 0, 140, 16, 140, '#8d6a43', '#6d5133', '#a88256');
+    box(0, 256, 0, 130, 42, 130, '#9c7a50', '#7a5e3d', '#5c432a');
+    box(0, 340, 0, 160, 20, 160, '#8c3b2a', '#6d2d20', '#a84a36');
+    [[-58, -58], [58, 58], [-58, 58], [58, -58]].forEach(([x, z]) => box(x, 298, z, 8, 44, 8, '#5c432a'));
+  },
+  water(b, box) {
+    [[-60, -60], [60, -60], [-60, 60], [60, 60]].forEach(([x, z]) => box(x, 0, z, 16, 230, 16, '#6c757d', '#495057'));
+    box(0, 220, 0, 190, 130, 190, '#b05a3c', '#8a462f', '#c97455', 0);
+    [245, 320].forEach(y => box(0, y, 0, 196, 9, 196, '#555', '#3d3d3d', '#777'));
+    box(0, 350, 0, 130, 30, 130, '#8a462f', '#6d3725', '#a5563f', 0.78);
+  },
+  mesa(b, box) {
+    [[1, 0, 0.42, '#b0673f'], [0.92, 0.42, 0.14, '#d08a58'], [0.86, 0.56, 0.3, '#a85f3a'], [0.72, 0.86, 0.14, '#c4794a']]
+      .forEach(([k, y, h, c]) => box(0, b.h * y, 0, b.w * k, b.h * h, b.d * k, c, 'rgba(95,45,25,0.95)', '#d9996a'));
+  }
+};
 
 function drawScenery(b, fov, cx, cy) {
   const box = (ox, y, w, h, d, f, side, t, yaw = 0) => drawBox(b.x + ox, y, b.z, w, h, d, yaw, { f, s: side, t, st: 'rgba(0,0,0,0.35)' }, fov, cx, cy);
@@ -547,6 +1042,13 @@ function drawScenery(b, fov, cx, cy) {
       box(d * b.w, b.h * y, b.w, b.w * 0.55, b.w * 0.6, ...c);
       box(d * b.w * 1.3, b.h * y, b.w * 0.6, b.h * 0.35, b.w * 0.6, ...c);
     });
+  } else if (PROPS[b.kind]) {
+    if (!liteMode && Math.hypot(b.x - player.x, b.z - player.z) < 2200) { // 影
+      const w = b.w * 0.6 + 14, d = b.d * 0.6 + 14;
+      fillPoly3D([[b.x - w, 0, b.z - d * 0.6], [b.x - w * 0.6, 0, b.z - d], [b.x + w, 0, b.z - d], [b.x + w * 1.3, 0, b.z + d * 0.3], [b.x + w * 0.6, 0, b.z + d], [b.x - w, 0, b.z + d]], 'rgba(0,0,0,0.2)', fov, cx, cy);
+    }
+    PROPS[b.kind](b, (ox, y, oz, w, h, d, c, side = c, t = c, yaw = 0) => drawBox(b.x + ox, y, b.z + oz, w, h, d, yaw, { f: c, s: side, t, st: 'rgba(0,0,0,0.35)' }, fov, cx, cy),
+      (pts, c, line) => fillPoly3D(pts.map(([x, y, z]) => [b.x + x, y, b.z + z]), c, fov, cx, cy, line));
   } else if (b.kind === 'box') {
     box(0, 0, b.w, b.h, b.d, b.color, '#4e3523', b.top);
   } else { // 家の壁
@@ -656,7 +1158,7 @@ function drawChest(ch, fov, cx, cy) {
   }
 }
 
-const isCod = () => started && !dopaMode && !brMode && !teamMode;
+const isCod = () => started && !dopaMode && !brMode && !teamMode && !zombieMode;
 let sprint = false, regenT = 0, prevHp = 100, uavT = 0, strikeT = 0, codStreak = 0, striking = false;
 const feed = [];
 function resetCod() { sprint = striking = false; regenT = uavT = strikeT = codStreak = 0; prevHp = 100; feed.length = 0; }
@@ -689,7 +1191,7 @@ function codUpdate() {
 
 // 手と銃（腰撃ちと覗き込み）
 function drawViewModel(cx, cy) {
-  const W = canvas.width, H = canvas.height, u = Math.min(W, H * 1.6) / 1000, t = performance.now();
+  const W = VW, H = VH, u = Math.min(W, H * 1.6) / 1000, t = performance.now();
   const moving = move.up || move.down || move.left || move.right;
   const swayX = moving ? Math.sin(t / (sprint ? 90 : 140)) * 10 * u : 0, swayY = (moving ? Math.abs(Math.cos(t / (sprint ? 90 : 140))) * 8 : Math.sin(t / 600) * 2) * u;
   const ads = isZoomed, sg = currentWep === 2, sr = currentWep === 1;
@@ -728,7 +1230,7 @@ function drawViewModel(cx, cy) {
 }
 
 function drawCodHud(cx) {
-  const W = canvas.width, H = canvas.height;
+  const W = VW, H = VH;
   const v = ctx.createRadialGradient(cx, H / 2, H * 0.35, cx, H / 2, Math.max(W, H) * 0.72);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.5)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
@@ -845,7 +1347,7 @@ function endTeamMatch() {
   const { blue, red } = teamScore;
   if (blue > red) addXp(XP_WIN);
   const title = blue > red ? '🎉 青チームの勝利！' : blue < red ? '赤チームの勝利…' : '引き分け！';
-  setTimeout(() => { document.exitPointerLock?.(); alert(`⏱ タイムアップ！\n${title}\n青 ${blue} - ${red} 赤 / あなたのキル: ${kills}`); initGame(); }, 100);
+  setTimeout(() => { document.exitPointerLock?.(); showResult(`⏱ タイムアップ！\n${title}\n青 ${blue} - ${red} 赤 / あなたのキル: ${kills}`); initGame(); }, 100);
 }
 
 function teamAI(en) {
@@ -878,7 +1380,7 @@ function teamAI(en) {
   en.shootT = red ? 18 + Math.random() * 18 : 35 + Math.random() * 30; en.muzzle = 8;
   const hit = Math.random() < (red ? Math.max(0.45, 0.9 - best / 2800) : Math.max(0.3, 0.75 - best / 2500));
   if (en.vis && hasLOS(player.x, player.z, en.x, en.z)) {
-    const to = target.isPlayer ? [canvas.width / 2 + (Math.random() - 0.5) * (hit ? 90 : 600), canvas.height / 2 + (Math.random() - 0.5) * 120] : target.vis ? [target.sx, (target.ty + target.by) / 2] : null;
+    const to = target.isPlayer ? [VW / 2 + (Math.random() - 0.5) * (hit ? 90 : 600), VH / 2 + (Math.random() - 0.5) * 120] : target.vis ? [target.sx, (target.ty + target.by) / 2] : null;
     if (to) tracers.push({ x1: en.gx || en.sx, y1: en.gy || en.ty, x2: to[0], y2: to[1], col: en.team === 'red' ? '#ff4655' : '#4fc3f7', life: 7 });
   }
   if (!hit) return;
@@ -891,7 +1393,7 @@ function teamAI(en) {
       if (target.hurt > Date.now()) return;
       target.hurt = Date.now() + 230; target.hp -= 12;
     } else target.hp -= red ? 27 : 20;
-    if (target.hp <= 0) killEnemy(target, false);
+    if (target.hp <= 0) killEnemy(target, false, nameOf(en));
   }
 }
 
@@ -924,6 +1426,97 @@ function randomSpot(min) {
   let x, z;
   do { x = (Math.random() - 0.5) * MAP_LIMIT * 1.75; z = (Math.random() - 0.5) * MAP_LIMIT * 1.75; } while (Math.hypot(x, z) < min);
   return safePos(x, z);
+}
+
+// ===== 待機島 → 空のバスから降下 =====
+let brIsland = false, waitT = 0, bus = null;
+const WAIT_FRAMES = 900; // 待ち時間 15秒
+function setupIsland() {
+  brIsland = true; waitT = WAIT_FRAMES; bus = null;
+  MAP_LIMIT = 800; buildings.length = houses.length = decor.length = enemies.length = chests.length = 0; ponds = [];
+  stormRadius = 11000;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; prop(Math.cos(a) * 900, Math.sin(a) * 900, 'palm', 30, 30, 220 + (i % 3) * 40, { cull: 5000 }); }
+  prop(-420, 300, 'tent', 170, 190, 110, { color: '#e74c3c' }); prop(440, 280, 'tent', 170, 190, 110, { color: '#2980b9' });
+  prop(0, 120, 'fire', 50, 50, 40, { cull: 5000 });
+  [[-350, -200], [-300, -250], [380, -180]].forEach(([x, z]) => prop(x, z, 'crate', 80, 80, 70));
+  [[260, 450], [320, 470], [-520, -80]].forEach(([x, z]) => prop(x, z, 'barrel', 42, 42, 60, { color: '#a33b2b' }));
+  [[-130, 120], [130, 120]].forEach(([x, z]) => prop(x, z, 'bench', 40, 120, 45));
+  buildGrid();
+  while (enemies.length < BR_ENEMIES) {
+    const p = safePos((Math.random() - 0.5) * 1200, (Math.random() - 0.3) * 900);
+    enemies.push(makeEnemy(p.x, p.z));
+  }
+  totalSpawned = BR_ENEMIES;
+  owned = [false, false, false, true]; currentWep = 3; ammo = WEAPONS[3].maxAmmo;
+  player.x = 0; player.z = -500; player.angle = 0; player.pitch = 0;
+  document.getElementById('storm-box').style.display = 'none';
+}
+// 待ち時間が終わったら、空のバスから全員で降りる
+function jumpFromBus() {
+  const looks = enemies.map(e => e.look);
+  brIsland = false;
+  setupBattleRoyale();
+  bus = { x: 0, y: DROP_HEIGHT + 150, z: 450, t: 0 };
+  jumpY = jumpV = 0; supply = null; supplyT = 900;
+  enemies.forEach((e, i) => {
+    e.look = looks[i];
+    e.tx = e.x; e.tz = e.z; // 着地する場所
+    const far = Math.hypot(e.tx, e.tz);
+    if (far > 4500) { e.tx *= 4500 / far; e.tz *= 4500 / far; }
+    e.x = bus.x + (Math.random() - 0.5) * 320; e.z = bus.z + (Math.random() - 0.5) * 500;
+    e.air = DROP_HEIGHT * (0.8 + Math.random() * 0.25);
+    e.fall = 2.4 + Math.random() * 1.1;
+  });
+  player.x = 0; player.z = 0; player.angle = 0; player.pitch = -0.2;
+  document.getElementById('storm-box').style.display = '';
+  document.getElementById('storm-rad').textContent = Math.floor(stormRadius);
+  showHit('🚌 バスから降下！', '#ffd32a');
+  tone(400, 1200, 0.5, 0.15, 'sawtooth');
+  updateLoadout(); updateUI();
+}
+// パラシュートで降りているbot
+function chuteBot(en) {
+  en.air = Math.max(0, en.air - en.fall);
+  const dx = en.tx - en.x, dz = en.tz - en.z, d = Math.hypot(dx, dz), v = Math.min(16, d);
+  if (d > 1) { en.x += dx / d * v; en.z += dz / d * v; en.facing = en.moveAng = Math.atan2(dx, dz); }
+  if (en.air === 0) { const p = safePos(en.x, en.z); en.x = p.x; en.z = p.z; }
+}
+// 待機島でうろうろするbot
+function idleBot(en) {
+  if (--en.aiT <= 0) { en.aiT = 40 + Math.random() * 80; en.moveAng = Math.random() * Math.PI * 2; en.stop = Math.random() < 0.4; }
+  if (en.stop) { en.walk -= 0.22; return; }
+  en.facing = en.moveAng;
+  const vx = Math.sin(en.moveAng) * 1.8, vz = Math.cos(en.moveAng) * 1.8;
+  if (!hitBld(en.x + vx, en.z + vz, 50)) { en.x += vx; en.z += vz; } else en.aiT = 0;
+}
+function drawChute(en, fov, cx, cy) {
+  const y = en.air + 250, sway = Math.sin(performance.now() / 400 + en.walk) * 8;
+  const P = (dx, dy, dz) => [en.x + dx + sway, y + dy, en.z + dz];
+  const cols = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#9b59b6'], col = cols[en.look % 5 || 0];
+  [[-90, 0], [-30, 1], [30, 0]].forEach(([x, k]) => fillPoly3D([P(x, k ? 30 : x < 0 ? 0 : 30, -40), P(x + 60, k ? 30 : x < 0 ? 30 : 0, -40), P(x + 60, k ? 30 : x < 0 ? 30 : 0, 40), P(x, k ? 30 : x < 0 ? 0 : 30, 40)], k ? '#ecf0f1' : col, fov, cx, cy, 'rgba(0,0,0,0.4)'));
+  [-90, 90].forEach(x => {
+    const a = toCam(en.x + x + sway, y, en.z), b = toCam(en.x, en.air + 115, en.z);
+    if (a.rz < 20 || b.rz < 20) return;
+    const p = proj(a.rx, a.ry, a.rz, fov, cx, cy), q = proj(b.rx, b.ry, b.rz, fov, cx, cy);
+    ctx.strokeStyle = 'rgba(30,30,30,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+  });
+}
+function drawBus(fov, cx, cy) {
+  const { x, z } = bus, y = bus.y + Math.sin(performance.now() / 500) * 8;
+  const box = (ox, oy, oz, w, h, d, c, side = c) => drawBox(x + ox, y + oy, z + oz, w, h, d, 0, { f: c, s: side, t: c, st: 'rgba(0,0,0,0.45)' }, fov, cx, cy);
+  const b = toCam(x, y + 330, z); // 気球
+  if (b.rz > 40) {
+    const p = proj(b.rx, b.ry, b.rz, fov, cx, cy), R = 150 * p.sc, foot = toCam(x, y + 120, z), q = proj(foot.rx, foot.ry, Math.max(20, foot.rz), fov, cx, cy);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.beginPath();
+    [-1, 1].forEach(k => { ctx.moveTo(p.x + k * R * 0.8, p.y + R * 0.6); ctx.lineTo(q.x + k * 90 * p.sc, q.y); }); ctx.stroke();
+    [[1, '#e74c3c'], [0.66, '#f1c40f'], [0.3, '#3498db']].forEach(([k, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(p.x, p.y, R * k, R * 0.9, 0, 0, Math.PI * 2); ctx.fill(); });
+  }
+  box(0, 0, 0, 190, 115, 430, '#2e86de', '#1f6fc0');
+  const side = player.x > x ? 96 : -96;
+  if (Math.abs(player.x - x) > 96) [-150, -75, 0, 75, 150].forEach(o => box(side, 55, o, 4, 42, 55, '#d6f0ff'));
+  box(0, 115, 0, 200, 14, 440, '#ffd32a', '#e1b12c');
+  if (player.eyeY < y) fillPoly3D([[x - 95, y, z - 215], [x + 95, y, z - 215], [x + 95, y, z + 215], [x - 95, y, z + 215]], '#173f6b', fov, cx, cy);
+  [-140, 140].forEach(o => [-92, 92].forEach(ox => box(ox, -22, o, 26, 44, 60, '#222')));
 }
 
 function setupBattleRoyale() {
@@ -963,29 +1556,31 @@ function openLoot() {
   updateLoadout(); updateUI();
 }
 const modeMenu = document.getElementById('mode-menu');
-function startGame(dopa, br = false, team = false) {
+function startGame(dopa, br = false, team = false, zombie = false) {
   initGame();
-  dopaMode = dopa; brMode = br; teamMode = team; started = true;
-  if (br) setupBattleRoyale();
+  dopaMode = dopa; brMode = br; teamMode = team; zombieMode = zombie; started = true;
+  applyQuality();
+  if (br) setupIsland();
   if (team) { setupTeam(); ['alive-box', 'storm-box'].forEach(id => document.getElementById(id).style.display = 'none'); }
+  if (zombie) setupZombie();
   updateLoadout(); updateUI();
   modeMenu.style.display = 'none';
   avatarMenu.style.display = 'none';
-  document.getElementById('ui').style.display = isCod() || teamMode ? 'none' : ''; // コンパスと重なるので隠す
+  document.getElementById('ui').style.display = isCod() || teamMode || zombie ? 'none' : ''; // コンパスと重なるので隠す
   document.body.classList.remove('lobby');
   lockMouse();
 }
 // ===== ロビー =====
 let lobbyMode = 'team';
-try { const m = localStorage.getItem('fps-br-mode'); if (['dopa', 'br', 'team'].includes(m)) lobbyMode = m; } catch (e) {}
+try { const m = localStorage.getItem('fps-br-mode'); if (['br', 'team', 'zombie'].includes(m)) lobbyMode = m; } catch (e) {}
 function selectMode(m) {
   lobbyMode = m;
   try { localStorage.setItem('fps-br-mode', m); } catch (e) {}
-  ['dopa', 'br', 'team'].forEach(k => document.getElementById(`mode-${k}`).classList.toggle('sel', k === m));
+  ['br', 'team', 'zombie'].forEach(k => document.getElementById(`mode-${k}`).classList.toggle('sel', k === m));
 }
-['dopa', 'br', 'team'].forEach(k => document.getElementById(`mode-${k}`).addEventListener('click', () => selectMode(k)));
+['br', 'team', 'zombie'].forEach(k => document.getElementById(`mode-${k}`).addEventListener('click', () => selectMode(k)));
 const LOAD_MS = 5000;
-const TIPS = ['頭を狙うと大ダメージ！', 'スナイパーは覗いて撃とう', '岩陰と家の中に宝箱があるぞ', '3連続キルでFEVER！（ドパガキモード）', '画面をクリックするとマウスで視点を動かせる'];
+const TIPS = ['頭を狙うと大ダメージ！', 'スナイパーは覗いて撃とう', '岩陰と家の中に宝箱があるぞ', '画面をクリックするとマウスで視点を動かせる'];
 let loading = false;
 function loadThenStart(remote) {
   if (loading) return;
@@ -998,7 +1593,7 @@ function loadThenStart(remote) {
   if (party) { net.inMatch = false; document.getElementById('online-panel').style.display = 'none'; }
   loading = true;
   const box = document.getElementById('loading'), fill = document.getElementById('load-fill');
-  const dopa = lobbyMode === 'dopa', br = lobbyMode === 'br', team = lobbyMode === 'team', begin = performance.now();
+  const dopa = lobbyMode === 'dopa', br = lobbyMode === 'br', team = lobbyMode === 'team', zombie = lobbyMode === 'zombie', begin = performance.now();
   document.getElementById('load-tip').textContent = 'ヒント：' + TIPS[Math.floor(Math.random() * TIPS.length)];
   box.style.display = 'flex';
   (function step() {
@@ -1007,7 +1602,7 @@ function loadThenStart(remote) {
     document.getElementById('load-pct').textContent = `${Math.floor(p * 100)}%`;
     if (p < 1) return requestAnimationFrame(step);
     box.style.display = 'none'; loading = false;
-    party && linked() ? startOnline() : startGame(dopa, br, team);
+    party && linked() ? startOnline() : startGame(dopa, br, team, zombie);
   })();
 }
 document.getElementById('play-btn').addEventListener('click', e => { e.target.blur(); initAudio(); loadThenStart(); });
@@ -1039,9 +1634,19 @@ document.getElementById('lobby-btn').addEventListener('click', () => initGame())
 selectMode(lobbyMode);
 
 // ===== 設定（画質） =====
-function setQuality(lite, save = true) {
+// 軽量化はバトロワの試合中だけ（チーム戦とロビーはいつも元の画質）
+let wantLite = true;
+function applyQuality() {
+  const lite = wantLite && started && !teamMode;
+  inGame = started;
   liteMode = lite;
-  VIEW = lite ? 4200 : 9500; HOUSE_LOD = lite ? 1200 : 2600; DETAIL = lite ? 800 : 1900;
+  RES = lite ? 0.45 : Math.min(1.5, window.devicePixelRatio || 1); resize();
+  canvas.style.imageRendering = lite ? 'pixelated' : 'auto';
+  VIEW = lite ? 3600 : 9500; HOUSE_LOD = lite ? 1100 : 2600; DETAIL = lite ? 700 : 1900;
+}
+function setQuality(lite, save = true) {
+  wantLite = lite;
+  applyQuality();
   document.getElementById('q-high').classList.toggle('sel', !lite);
   document.getElementById('q-lite').classList.toggle('sel', lite);
   if (save) try { localStorage.setItem('fps-br-lite', lite ? '1' : '0'); } catch (e) {}
@@ -1054,13 +1659,13 @@ document.getElementById('settings-btn').addEventListener('click', () => { avatar
 document.getElementById('settings-close').addEventListener('click', () => settingsPanel.style.display = 'none');
 document.getElementById('q-high').addEventListener('click', () => setQuality(false));
 document.getElementById('q-lite').addEventListener('click', () => setQuality(true));
-let savedLite = false;
+let savedLite = false; // 選んでいない人は普通（きれい）
 try { savedLite = localStorage.getItem('fps-br-lite') === '1'; } catch (e) {}
 setQuality(savedLite, false);
 
 // 背景と台の上のキャラ
 function drawLobby() {
-  const W = canvas.width, H = canvas.height, t = performance.now() / 1000, cx = W / 2;
+  const W = VW, H = VH, t = performance.now() / 1000, cx = W / 2;
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#1b4fd1'); bg.addColorStop(0.65, '#58c4ff'); bg.addColorStop(1, '#2a1b6b');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -1140,13 +1745,13 @@ function onKill(en) {
   const names = ['', 'KILL!', 'DOUBLE KILL!', 'TRIPLE KILL!!', 'QUADRA KILL!!', 'ACE!!!', 'RAMPAGE!!!', 'GODLIKE!!!!'];
   banner = names[Math.min(streak, 7)]; bannerT = 80;
   shake = 16 + Math.min(streak, 6) * 3; freeze = 4; // 一瞬止めて重みを出す
-  if (!teamMode) hp = Math.min(100, hp + 15);
+  if (!teamMode) hp = Math.min(100, hp + (zombieMode ? 3 : 15));
 
   const gain = 100 * streak * (feverT > 0 ? 2 : 1);
   score += gain;
-  const x = canvas.width / 2, y = canvas.height / 2;
+  const x = VW / 2, y = VH / 2;
   popups.push({ x: x + 110, y: y + 20, txt: `+${gain}`, col: '#ffd32a', size: 36, life: 55 });
-  if (!teamMode) popups.push({ x: x - 110, y: y + 20, txt: '+15 HP', col: '#2ecc71', size: 30, life: 55 });
+  if (!teamMode) popups.push({ x: x - 110, y: y + 20, txt: zombieMode ? '+3 HP' : '+15 HP', col: '#2ecc71', size: 30, life: 55 });
   rings.push({ x: en.sx, y: (en.ty + en.by) / 2, r: 10, life: 18 });
 
   killSound(streak);
@@ -1189,6 +1794,7 @@ function switchWep(i) {
 }
 
 function togglePause(st) {
+  if (upgradeEl.style.display === 'flex') return;
   if (gameOver || !started) return;
   isPaused = st !== undefined ? st : !isPaused;
   pauseMenu.style.display = isPaused ? 'flex' : 'none';
@@ -1198,6 +1804,7 @@ function togglePause(st) {
 }
 
 function lockMouse() {
+  if (touchMode) return;
   if (document.pointerLockElement === canvas || !canvas.requestPointerLock) return;
   try { canvas.requestPointerLock()?.catch(() => {}); } catch (e) {}
 }
@@ -1208,9 +1815,24 @@ document.addEventListener('pointerlockchange', () => {
   wasLocked = locked;
 });
 
+// 試合結果の表示（どのブラウザやWebページでも出るように画面内に作る）
+function showResult(text) {
+  const box = document.createElement('div');
+  box.id = 'result';
+  box.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(10,15,25,0.8);display:flex;justify-content:center;align-items:center;cursor:auto;';
+  const card = document.createElement('div'); card.className = 'menu-card'; card.style.color = '#fff';
+  const msg = document.createElement('div'); msg.style.cssText = 'white-space:pre-line;text-align:center;font-size:18px;font-weight:bold;'; msg.textContent = text;
+  const ok = document.createElement('button'); ok.className = 'menu-btn'; ok.textContent = 'OK';
+  ok.addEventListener('click', () => box.remove());
+  card.append(msg, ok); box.appendChild(card); document.body.appendChild(box);
+}
+
 function initGame() {
+  setTimeout(applyQuality); // ロビーは元の画質に戻す
   applyLoadout();
   MAP_LIMIT = 3200; buildMap();
+  hideVictory(); zombieMode = false; upgradeEl.style.display = 'none';
+  brIsland = false; bus = null; supply = null; jumpY = jumpV = 0; killLog.length = 0; nameSeq = 0; sprint = false;
   started = false; isPaused = false; safeT = 0; teamMode = false; teamDead = []; respawnT = 0; online = false; myTeam = 'blue'; if (window.netReady) net.inMatch = false;
   ['alive-box', 'storm-box'].forEach(id => document.getElementById(id).style.display = ''); resetCod(); deadMenu.style.display = 'none'; renderProfile();
   pauseMenu.style.display = 'none'; modeMenu.style.display = 'flex';
@@ -1290,7 +1912,9 @@ function useSmoke() { if (!online && !isPaused && healCast <= 0 && respawnT <= 0
 function reload() {
   const max = maxAmmoOf(currentWep);
   if (isReloading || ammo === max || isPaused || healCast > 0) return;
-  isReloading = true; reloadT = currentWep === 1 ? 90 : WEAPONS[currentWep].reload || RELOAD_FRAMES; updateUI(); // スナは1.5秒
+  isReloading = true; reloadT = currentWep === 1 ? 90 : WEAPONS[currentWep].reload || RELOAD_FRAMES;
+  if (zombieMode) reloadT = Math.ceil(reloadT * zUp.rate);
+  updateUI(); // スナは1.5秒
   tone(300, 200, 0.06, 0.1); tone(500, 700, 0.06, 0.1, 'square', 0.4);
 }
 
@@ -1310,10 +1934,12 @@ window.addEventListener('keydown', e => {
   }
   if (e.target.id === 'friend-num') return;
   if (k === 'p' || e.key === 'Escape') { if (!e.repeat) togglePause(); return; }
+  if (upgradeEl.style.display === 'flex') { if (k === '1') chooseUpgrade('dmg'); if (k === '2') chooseUpgrade('armor'); if (k === '3') chooseUpgrade('rate'); return; }
   if (isPaused || !started) return;
   if (k === '1') switchWep(0); if (k === '2') switchWep(1); if (k === '3') switchWep(2); if (k === '4') switchWep(3);
   if (k === 'z' && healCast <= 0) isZoomed = true;
   if (e.key === 'Shift') sprint = true;
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) jump(); }
   if (k === 'w' || e.key === 'ArrowUp') move.up = true;
   if (k === 's' || e.key === 'ArrowDown') move.down = true;
   if (k === 'a' || e.key === 'ArrowLeft') move.left = true;
@@ -1331,7 +1957,7 @@ window.addEventListener('keyup', e => {
 });
 
 window.addEventListener('mousemove', e => {
-  if (isPaused || !started) return; // ロビーではキャラがずれないように
+  if (touchMode || isPaused || !started) return; // ロビーではキャラがずれないように
   let dx = 0, dy = 0;
   if (document.pointerLockElement === canvas) {
     dx = e.movementX; dy = e.movementY;
@@ -1346,10 +1972,12 @@ window.addEventListener('mousemove', e => {
 });
 
 function fireWeapon() {
+  if (brIsland) return;
   if (gameOver || isPaused || isReloading || shootCd > 0 || healCast > 0 || drop > 0 || respawnT > 0) return;
   if (ammo <= 0) return reload();
   // バトロワのアサルトは頭でも胴体でも1発10
-  const w = brMode && currentWep === 0 ? { ...WEAPONS[0], body: Math.round(WEAPONS[0].body * 0.4), head: Math.round(WEAPONS[0].body * 0.4) } : WEAPONS[currentWep];
+  let w = brMode && currentWep === 0 ? { ...WEAPONS[0], body: Math.round(WEAPONS[0].body * 0.4), head: Math.round(WEAPONS[0].body * 0.4) } : WEAPONS[currentWep];
+  if (zombieMode) w = { ...w, body: w.body * zUp.dmg, head: w.head * zUp.dmg, cd: Math.ceil(w.cd * zUp.rate) };
   if (feverT <= 0 || currentWep === 1) ammo--; // スナはFEVER中も単発
   shootCd = feverT > 0 ? Math.ceil(w.cd / 2) : w.cd; recoil = currentWep === 0 ? 15 : 26; muzzle = 4; updateUI();
   if (online && !net.isHost) netSend({ t: 'shot' });
@@ -1358,7 +1986,7 @@ function fireWeapon() {
   const moving = move.up || move.down || move.left || move.right;
   // スナは覗かないと大きくブレる
   const baseSp = currentWep === 1 && !isZoomed ? (moving ? 420 : 280) : isZoomed ? 3 : (moving ? 26 : 6);
-  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const cx = VW / 2, cy = VH / 2;
 
   let totalDmg = 0, anyHead = false, lastTarget = null;
   const hitSet = new Set(), dmgMap = new Map(), headSet = new Set();
@@ -1366,7 +1994,7 @@ function fireWeapon() {
   for (let p = 0; p < w.pellets; p++) {
     const sp = baseSp + w.spread * 450;
     const ax = cx + (Math.random() - 0.5) * sp, ay = cy + (Math.random() - 0.5) * sp;
-    tracers.push({ x1: canvas.width * 0.65, y1: canvas.height - 110, x2: ax, y2: ay, col: feverT > 0 ? `hsl(${Math.random() * 360},100%,60%)` : gunPaint(w.color), life: feverT > 0 ? 10 : 6 });
+    tracers.push({ x1: VW * 0.65, y1: VH - 110, x2: ax, y2: ay, col: feverT > 0 ? `hsl(${Math.random() * 360},100%,60%)` : gunPaint(w.color), life: feverT > 0 ? 10 : 6 });
 
     const sorted = [...enemies].sort((a, b) => a.dist - b.dist);
     for (let en of sorted) {
@@ -1403,7 +2031,7 @@ function fireWeapon() {
 
 // ★右クリック長押し（狙う）と左クリック（撃つ）を同時に押しても確実に反応する入力処理
 function handleInputDown(e) {
-  if (!started || isPaused || gameOver || healCast > 0) return;
+  if (touchMode || !started || isPaused || gameOver || healCast > 0) return;
   if (e.target && (e.target.closest('#pause-menu') || e.target.closest('#bottom-ui') || e.target.closest('#top-right') || e.target.closest('#pad'))) return;
   lockMouse();
   if (e.button === 2) {
@@ -1423,9 +2051,265 @@ function handleInputUp(e) {
 window.addEventListener('mousedown', handleInputDown);
 window.addEventListener('mouseup', handleInputUp);
 window.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('blur', () => { isMouseDown = false; isZoomed = false; });
 
-function killEnemy(en, byPlayer) {
+// ===== スマホ・タブレット操作 =====
+function setTouchMode(on, keep = true) {
+  touchMode = on;
+  document.body.classList.toggle('touch', on);
+  document.getElementById('ctl-pc').classList.toggle('sel', !on);
+  document.getElementById('ctl-touch').classList.toggle('sel', on);
+  if (keep) try { localStorage.setItem('fps-br-touch', on ? '1' : '0'); } catch (e) {}
+  lastRawX = lastRawY = null;
+  resize();
+}
+document.getElementById('ctl-pc').addEventListener('click', () => setTouchMode(false));
+document.getElementById('ctl-touch').addEventListener('click', () => setTouchMode(true));
+['pointerdown', 'touchend'].forEach(ev => window.addEventListener(ev, initAudio));
+
+const stick = document.getElementById('stick'), knob = document.getElementById('knob');
+let stickId = null;
+function moveStick(x, y) {
+  const len = Math.hypot(x, y), k = len > 45 ? 45 / len : 1;
+  knob.style.transform = `translate(${x * k}px, ${y * k}px)`;
+  const on = len > 14;
+  move.right = on && x / len > 0.38; move.left = on && x / len < -0.38;
+  move.down = on && y / len > 0.38; move.up = on && y / len < -0.38;
+}
+const stickFrom = e => { const b = stick.getBoundingClientRect(); moveStick(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2); };
+stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture?.(e.pointerId); stickFrom(e); });
+stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickFrom(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => stick.addEventListener(ev, e => { if (e.pointerId === stickId) { stickId = null; moveStick(0, 0); } }));
+
+// 画面をなぞると視点が動く（撃つボタンを押したままなぞってもOK）
+function dragLook(el, onDown, onUp) {
+  let id = null, px = 0, py = 0;
+  el.addEventListener('pointerdown', e => {
+    if (!touchMode || !started || isPaused || gameOver || id !== null) return;
+    e.preventDefault(); id = e.pointerId; px = e.clientX; py = e.clientY; el.setPointerCapture?.(id); onDown?.();
+  });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id || isPaused) return;
+    const k = sensitivity * (isZoomed ? 0.45 : 1);
+    player.angle += (e.clientX - px) * 0.0065 * k;
+    player.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, player.pitch - (e.clientY - py) * 0.005 * k));
+    px = e.clientX; py = e.clientY;
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, e => { if (e.pointerId === id) { id = null; onUp?.(); } }));
+}
+dragLook(canvas);
+['t-fire', 't-fire2'].forEach(n => dragLook(document.getElementById(n),
+  () => { if (healCast <= 0) { isMouseDown = true; fireWeapon(); } }, () => { isMouseDown = false; }));
+const tap = (n, fn) => document.getElementById(n).addEventListener('pointerdown', e => { e.preventDefault(); if (started && !isPaused && !gameOver) fn(); });
+tap('t-aim', () => { if (healCast <= 0) isZoomed = !isZoomed; });
+tap('t-jump', jump); tap('t-dash', () => sprint = !sprint); tap('t-reload', reload); tap('t-heal', startHeal); tap('t-flash', useFlash); tap('t-smoke', useSmoke);
+setInterval(() => {
+  if (!touchMode) return;
+  document.getElementById('t-aim').classList.toggle('on', isZoomed);
+  document.getElementById('t-dash').classList.toggle('on', sprint);
+  document.getElementById('t-medkits').textContent = medkits;
+}, 100);
+let savedTouch = null;
+try { savedTouch = localStorage.getItem('fps-br-touch'); } catch (e) {}
+// 選んでいない人は、指で操作する端末なら自動でスマホモード
+setTouchMode(savedTouch ? savedTouch === '1' : matchMedia('(hover: none) and (pointer: coarse)').matches, false);
+window.addEventListener('blur', () => { isMouseDown = false; isZoomed = false; sprint = false; });
+
+// ===== ジャンプ・キルログ・足音・補給箱 =====
+let jumpY = 0, jumpV = 0, stepT = 0, foeStepT = 0, shotGap = 0, supply = null, supplyT = 0;
+const killLog = [];
+const BOT_NAMES = ['タロウ', 'ケンジ', 'ゆうと', 'ソラ', 'レン', 'ハル', 'ミナト', 'リク', 'カイ', 'ユウキ', 'アオイ', 'ダイチ', 'ショウ', 'ツバサ', 'ナギ', 'ジン', 'タクミ', 'ヒロ', 'マコト', 'シン'];
+let nameSeq = 0;
+const nameOf = en => en.human ? 'PLAYER' : (en.name ||= BOT_NAMES[nameSeq % BOT_NAMES.length] + (nameSeq++ >= BOT_NAMES.length ? '2' : ''));
+function logKill(text, color) { killLog.push({ text, color, life: 360 }); if (killLog.length > 4) killLog.shift(); }
+function jump() {
+  if (!started || isPaused || gameOver || drop > 0 || jumpY > 0 || healCast > 0 || respawnT > 0) return;
+  jumpV = 8; jumpY = 0.1; tone(220, 420, 0.08, 0.06, 'triangle');
+}
+// 音の来る方向（左右）と距離で聞こえ方を変える
+function soundAt(x, z, kind) {
+  if (!ac) return;
+  const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), range = kind === 'shot' ? 3000 : 800;
+  if (d > range) return;
+  const near = (1 - d / range) ** 2, t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(), src = ac.createBufferSource();
+  src.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = kind === 'shot' ? 500 + near * 2200 : 500;
+  const vol = (kind === 'shot' ? 0.32 : 0.3) * near + 0.01, len = kind === 'shot' ? 0.16 : 0.06;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  src.connect(f); f.connect(g);
+  if (ac.createStereoPanner) {
+    const pan = ac.createStereoPanner(); pan.pan.value = Math.max(-1, Math.min(1, (dx * Math.cos(player.angle) - dz * Math.sin(player.angle)) / (d || 1)));
+    g.connect(pan); pan.connect(ac.destination);
+  } else g.connect(ac.destination);
+  src.start(t); src.stop(t + len);
+}
+function spawnSupply() {
+  const a = player.angle + (Math.random() - 0.5) * 1.4, d = 700 + Math.random() * 600;
+  let x = player.x + Math.sin(a) * d, z = player.z + Math.cos(a) * d;
+  const far = Math.hypot(x, z), lim = Math.max(200, stormRadius - 300);
+  if (far > lim) { x *= lim / far; z *= lim / far; }
+  const p = safePos(x, z);
+  supply = { x: p.x, z: p.z, y: 800 };
+  showHit('📦 補給箱が降ってくる！', '#ffd32a');
+  [660, 880, 660, 880].forEach((n, i) => tone(n, n, 0.12, 0.1, 'square', i * 0.14));
+}
+function updateSupply() {
+  if (!brMode || brIsland || drop > 0 || gameOver) return;
+  if (!supply) { if (--supplyT <= 0) spawnSupply(); return; }
+  supply.y = Math.max(0, supply.y - 2);
+  if (supply.y === 0 && Math.hypot(player.x - supply.x, player.z - supply.z) < 110) {
+    supply = null; supplyT = 2100;
+    owned = [true, true, true, true];
+    [0, 1, 2, 3].forEach(i => mags[i] = maxAmmoOf(i)); ammo = mags[currentWep]; isReloading = false; reloadT = 0;
+    shield = 50; medkits += 2;
+    if (currentWep === 3) switchWep(0);
+    showHit('補給ゲット！ 全武器・シールド50・回復2個', '#ffd32a');
+    [523, 659, 784, 1047].forEach((n, i) => tone(n, n, 0.15, 0.13, 'triangle', i * 0.09));
+    updateLoadout(); updateUI();
+  }
+}
+function drawSupply(fov, cx, cy) {
+  const { x, z, y } = supply;
+  const box = (oy, w, h, c, side) => drawBox(x, oy, z, w, h, w, 0, { f: c, s: side, t: c, st: '#2b1b00' }, fov, cx, cy);
+  drawBox(x, y + 90, z, 10, 900, 10, 0, { f: 'rgba(255,60,60,0.5)', s: 'rgba(255,60,60,0.4)', t: 'rgba(0,0,0,0)', st: 'rgba(0,0,0,0)' }, fov, cx, cy); // 赤い煙
+  box(y, 110, 74, '#f1c40f', '#c29d0b'); box(y + 28, 116, 16, '#2c3e50', '#1f2b38'); box(y + 74, 116, 10, '#e67e22', '#b9641a');
+  if (y > 0) drawChute({ x, z, air: y, walk: 0, look: 1 }, fov, cx, cy);
+}
+
+// ===== ビクロイ：4秒スローモーション → 続けるか選ぶ =====
+const WIN_FRAMES = 240;
+let winT = 0, lastFoe = null;
+const victoryEl = document.getElementById('victory');
+(() => { // 後ろの光
+  const rays = document.getElementById('v-rays');
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M200 100L190 -20L210 -20Z'); p.setAttribute('transform', `rotate(${i * 30} 200 100)`); rays.appendChild(p);
+  }
+})();
+function startVictory(foe) {
+  winT = WIN_FRAMES; lastFoe = foe; isMouseDown = isZoomed = sprint = false; healCast = 0; healCastEl.style.display = 'none';
+  move.up = move.down = move.left = move.right = false;
+  document.getElementById('v-info').textContent = `キル数 ${kills}　+${XP_WIN} XP`;
+  victoryEl.classList.remove('choose', 'lose'); victoryEl.style.display = 'flex';
+  document.body.classList.add('win');
+  tone(600, 60, 1.6, 0.18, 'sawtooth'); // ゆっくりになる音
+  [523, 523, 523, 659, 784, 1047].forEach((n, i) => tone(n, n, i === 5 ? 0.9 : 0.18, 0.14, 'square', 1.4 + i * 0.2));
+}
+function hideVictory() {
+  winT = 0; lastFoe = null; victoryEl.style.display = 'none'; victoryEl.classList.remove('choose', 'lose'); document.body.classList.remove('win');
+}
+function updateVictory() { // スローが終わったらボタンを出す
+  if (winT <= 0 || --winT > 0) return;
+  isPaused = true; document.exitPointerLock?.(); victoryEl.classList.add('choose');
+}
+// 最後の敵がゆっくり倒れる
+function drawLastFoe(fov, cx, cy) {
+  const en = lastFoe, t = 1 - winT / WIN_FRAMES;
+  const { rx, rz } = toCam(en.x, 0, en.z);
+  if (rz < 30) return;
+  en.rx = rx; en.dist = rz; en.muzzle = 0; en.air = 0;
+  const sc = fov / rz, sx = cx + rx * sc, by = cy + player.eyeY * sc;
+  ctx.save();
+  ctx.translate(sx, by); ctx.rotate(Math.min(1, t * t * 1.6) * Math.PI / 2); ctx.translate(-sx, -by);
+  drawEnemy(en, fov, cx, cy);
+  ctx.restore();
+}
+document.getElementById('v-again').addEventListener('click', e => { e.target.blur(); initAudio(); loadThenStart(); }); // ロード画面をはさんで次の試合へ
+document.getElementById('v-lobby').addEventListener('click', e => { e.target.blur(); initGame(); });
+
+// ===== ゾンビモード =====
+let zombieMode = false, wave = 0, waveLeft = 0, spawnT = 0, bestWave = 0;
+let zUp = { dmg: 1, armor: 1, rate: 1 };
+try { bestWave = Number(localStorage.getItem('fps-br-wave')) || 0; } catch (e) {}
+const upgradeEl = document.getElementById('upgrade');
+function setupZombie() {
+  MAP_LIMIT = 1400; buildings.length = houses.length = decor.length = enemies.length = chests.length = items.length = 0; ponds = [];
+  stormRadius = 11000; wave = 0; zUp = { dmg: 1, armor: 1, rate: 1 };
+  for (let p = -1300; p <= 1300; p += 200) [[p, 1420, 200, 60], [p, -1420, 200, 60], [1420, p, 60, 200], [-1420, p, 60, 200]]
+    .forEach(([x, z, w, d]) => prop(x, z, 'ruin', w, d, 130, { low: false, cull: 5000 }));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) prop(a * (550 + i * 170), b * (500 + j * 190), 'grave', 60, 24, 75 + (i + j) % 3 * 18, { cull: 3500 });
+    prop(a * 420, b * 180, 'crate', 90, 90, 85); prop(a * 1150, b * 1150, 'fire', 50, 50, 40, { cull: 5000 });
+    buildings.push({ x: a * 1100, z: b * 280, w: 36, d: 36, h: 230, th: THEMES.cover, kind: 'tree', low: true });
+  });
+  [[0, 600], [0, -600], [700, 0], [-700, 0]].forEach(([x, z]) => prop(x, z, 'ruin', x ? 70 : 220, x ? 220 : 70, 120, { low: false, cull: 5000 }));
+  buildGrid();
+  player.x = player.z = player.angle = player.pitch = 0;
+  owned = [true, true, true, false];
+  ['alive-box', 'storm-box'].forEach(id => document.getElementById(id).style.display = 'none');
+  nextWave();
+}
+function nextWave() {
+  wave++; waveLeft = 5 + wave * 3; spawnT = 180; // 3秒後から出てくる
+  showHit(wave % 5 === 0 ? `ウェーブ ${wave}　💀 巨大ゾンビ出現！` : `ウェーブ ${wave}　スタート！`, '#8fe38f');
+  tone(90, 45, 1.2, 0.25, 'sawtooth');
+}
+function spawnZombie() {
+  let x, z, i = 0;
+  do { const a = Math.random() * Math.PI * 2; x = Math.cos(a) * 1250; z = Math.sin(a) * 1250; } while (++i < 20 && Math.hypot(x - player.x, z - player.z) < 900);
+  const p = safePos(x, z), en = makeEnemy(p.x, p.z);
+  const big = wave % 5 === 0 && waveLeft === 1, runner = !big && wave >= 3 && Math.random() < 0.2;
+  en.zed = true; en.big = big; en.name = big ? '巨大ゾンビ' : runner ? '走るゾンビ' : 'ゾンビ';
+  en.hp = en.maxHp = big ? 500 + wave * 80 : Math.round((50 + wave * 10) * (runner ? 0.6 : 1));
+  en.spd = big ? 2.2 : Math.min(5.4, 2.3 + wave * 0.2) * (runner ? 1.45 : 1) * (0.85 + Math.random() * 0.3);
+  en.atkT = 25;
+  enemies.push(en);
+}
+function zombieAI(en) {
+  if (en.blind > 0) { en.blind--; return; }
+  const d = Math.hypot(player.x - en.x, player.z - en.z) || 1, reach = en.big ? 130 : 95;
+  en.facing = Math.atan2(player.x - en.x, player.z - en.z);
+  if (d > reach - 15) {
+    const go = a => { const x = en.x + Math.sin(a) * en.spd, z = en.z + Math.cos(a) * en.spd; if (hitBld(x, z, 45)) return false; en.x = x; en.z = z; return true; };
+    if (en.sideT > 0) { en.sideT--; if (!go(en.facing + en.strafe * 1.5)) en.strafe *= -1; }
+    else if (!go(en.facing)) en.sideT = 30; // ぶつかったら回りこむ
+  } else en.walk -= 0.1;
+  if (d < reach && !gameOver) {
+    if (--en.atkT <= 0) {
+      en.atkT = 50;
+      const dmg = Math.round((en.big ? 25 : 9) * zUp.armor);
+      hp -= dmg; dmgFlash = 0.45; shake = Math.max(shake, 9); updateUI(); tone(110, 50, 0.18, 0.25, 'sawtooth');
+      if (hp <= 0) zombieOver();
+    }
+  } else en.atkT = Math.max(en.atkT, 18);
+}
+function updateZombie() {
+  if (!zombieMode || gameOver) return;
+  if (spawnT > 0) spawnT--;
+  else if (waveLeft > 0 && enemies.length < 22) { spawnZombie(); waveLeft--; spawnT = 28; }
+  if (enemies.length && Math.random() < 0.008) { const e = enemies[0], v = Math.max(0.02, 0.16 * (1 - Math.hypot(e.x - player.x, e.z - player.z) / 2000)); tone(130, 70, 0.6, v, 'sawtooth'); }
+  if (waveLeft === 0 && enemies.length === 0) openUpgrade();
+}
+// ウェーブの合間：3つから1つ強化
+function openUpgrade() {
+  isPaused = true; isMouseDown = isZoomed = sprint = false; move.up = move.down = move.left = move.right = false;
+  document.getElementById('up-title').textContent = `ウェーブ ${wave} クリア！`;
+  upgradeEl.style.display = 'flex'; document.exitPointerLock?.();
+  [784, 988, 1175].forEach((n, i) => tone(n, n, 0.15, 0.12, 'triangle', i * 0.1));
+}
+function chooseUpgrade(kind) {
+  if (upgradeEl.style.display !== 'flex') return;
+  if (kind === 'dmg') zUp.dmg += 0.3;
+  if (kind === 'armor') zUp.armor *= 0.8;
+  if (kind === 'rate') zUp.rate *= 0.85;
+  upgradeEl.style.display = 'none'; isPaused = false;
+  hp = Math.min(100, hp + 50); [0, 1, 2].forEach(i => mags[i] = maxAmmoOf(i)); ammo = mags[currentWep]; isReloading = false; reloadT = 0;
+  nextWave(); updateUI(); lockMouse();
+}
+['dmg', 'armor', 'rate'].forEach(k => document.getElementById(`up-${k}`).addEventListener('click', e => { e.target.blur(); chooseUpgrade(k); }));
+function zombieOver() {
+  hp = 0; gameOver = true; isPaused = true; isMouseDown = isZoomed = false;
+  const record = wave > bestWave;
+  if (record) { bestWave = wave; try { localStorage.setItem('fps-br-wave', String(wave)); } catch (e) {} }
+  document.exitPointerLock?.();
+  document.getElementById('v-info').textContent = `🧟 やられた…　ウェーブ ${wave} まで到達（キル ${kills}）${record ? '　🎉 新記録！' : `　最高 ${bestWave}`}`;
+  victoryEl.classList.add('choose', 'lose'); victoryEl.style.display = 'flex'; document.body.classList.add('win');
+  tone(300, 40, 1.4, 0.25, 'sawtooth');
+}
+
+function killEnemy(en, byPlayer, by) {
+  const victim = nameOf(en);
+  if (byPlayer) logKill(`あなた ▸ ${victim}`, '#ffd32a');
+  else logKill(by ? `${by} ▸ ${victim}` : `⛈ ${victim}`, '#fff');
   if (byPlayer) {
     const inFever = feverT > 0;
     kills++; onKill(en); if (!inFever) addXp(XP_KILL); // FEVER中のキルはXPなし
@@ -1448,9 +2332,11 @@ function killEnemy(en, byPlayer) {
     addTeamPoint(en.team === 'red' ? 'blue' : 'red');
   }
   updateUI();
-  if (!teamMode && enemies.length === 0 && !gameOver) {
+  if (brMode && [10, 5, 2].includes(enemies.length)) { showHit(`残り敵 ${enemies.length}人！`, '#ff9f1a'); tone(330, 660, 0.4, 0.15, 'sawtooth'); }
+  if (zombieMode && byPlayer && Math.random() < 0.08) items.push({ x: en.x, z: en.z, bob: 0 });
+  if (!teamMode && !zombieMode && enemies.length === 0 && !gameOver) {
     gameOver = true; addXp(XP_WIN);
-    setTimeout(() => { document.exitPointerLock?.(); alert(`🎉 VICTORY ROYALE!! 🎉\nキル数: ${kills}`); initGame(); }, 300);
+    startVictory(byPlayer ? { ...en } : null);
   }
 }
 
@@ -1773,14 +2659,16 @@ function lit(hex, k) { // 明るさを変えた色
 }
 
 function drawEnemy(en, fov, cx, cy) {
-  const sc = fov / en.dist, sx = cx + en.rx * sc, w = 62 * sc, h = 155 * sc;
-  const by = cy + player.eyeY * sc, ty = by - h;
-  en.sx = sx; en.w = w; en.ty = ty; en.by = by; en.hy = ty + 18 * sc; en.hr = 20 * sc;
-  if (sx < -w * 2 || sx > canvas.width + w * 2) return;
+  const sc = fov / en.dist, big = en.big ? 1.55 : 1, sx = cx + en.rx * sc, w = 62 * sc * big, h = 155 * sc * big;
+  const by = cy + (player.eyeY - (en.air || 0)) * sc, ty = by - h;
+  en.sx = sx; en.w = w; en.ty = ty; en.by = by; en.hy = ty + 18 * sc * big; en.hr = 20 * sc * big;
+  if (sx < -w * 2 || sx > VW + w * 2) return;
 
+  const simple = liteMode && h < 170;
+  if (simple) en.gx = en.gy = 0;
   if (en.look === undefined) en.look = Math.floor(Math.random() * 12);
   let [cloth, shade, pants, vest] = UNIFORMS[en.look % 4], skin = SKINS[en.look % 3];
-  const type = save.skin;
+  const type = en.zed ? 'zombie' : save.skin;
   if (type === 'zombie') { [cloth, shade, pants, vest] = ['#6e6a58', '#514e40', '#3f4a5a', '#5a3b33']; skin = '#8fae73'; }
   else if (type === 'ninja') [cloth, shade, pants, vest] = ['#33333f', '#22222c', '#282832', '#47475a'];
   else if (type === 'robot') { [cloth, shade, pants, vest] = ['#9aa5b0', '#6d7783', '#6d7884', '#c3ccd5']; skin = '#b8c2cc'; }
@@ -1788,12 +2676,22 @@ function drawEnemy(en, fov, cx, cy) {
   if (en.team === 'red') { cloth = '#b8343f'; shade = '#8a232d'; vest = '#e04653'; }
   if (en.team === 'blue') { cloth = '#2f62c4'; shade = '#22498f'; vest = '#4a86ee'; }
 
+  if (simple) {
+    const box = (x, y, bw, bh, c) => { ctx.fillStyle = c; ctx.fillRect(sx + (x - bw / 2) * sc, by - (y + bh) * sc, bw * sc, bh * sc); };
+    box(-10, 0, 14, 70, pants); box(10, 0, 14, 70, pants);
+    box(0, 68, 46, 58, cloth); box(0, 80, 30, 36, vest);
+    box(0, 126, 24, 27, type === 'ninja' ? '#24242e' : type === 'robot' ? vest : skin);
+    box(0, 144, 28, 11, shade);
+    box(14, 90, 34, 9, '#1c1f22');
+    if (en.muzzle > 0) box(34, 87, 16, 16, '#ffd43b');
+    return;
+  }
   // 近いほど細かく（0:遠い 1:中 2:近い）
   const crowd = enemies.length > 30; // 敵が多いときは簡単な形にして軽くする
-  const lod = h > (liteMode ? 260 : crowd ? 260 : 120) ? 2 : h > (liteMode || crowd ? 150 : 45) ? 1 : 0, sides = lod === 2 && !crowd ? 8 : 4;
+  const lod = h > (liteMode ? 340 : crowd ? 260 : 120) ? 2 : h > (liteMode ? 240 : crowd ? 150 : 45) ? 1 : 0, sides = lod === 2 && !crowd ? 8 : 4;
   const s = Math.sin(en.facing), c = Math.cos(en.facing);
   const dx = player.x - en.x, dz = player.z - en.z;
-  const cam = [dx * c - dz * s, player.eyeY, dx * s + dz * c]; // キャラから見たカメラ位置
+  const cam = [dx * c - dz * s, player.eyeY - (en.air || 0), dx * s + dz * c]; // キャラから見たカメラ位置
   const front = cam[2] > 0, faces = [];
 
   const addFace = (pts, center, color, bias) => {
@@ -1845,7 +2743,7 @@ function drawEnemy(en, fov, cx, cy) {
     shape(cloth, [[sx - 22 * sc, by - 120 * sc], [sx + 22 * sc, by - 120 * sc], [sx + 16 * sc, by - 68 * sc], [sx - 16 * sc, by - 68 * sc]]);
     oval(sx, by - 137 * sc, 12 * sc, 13 * sc, type === 'ninja' ? '#24242e' : skin);
     oval(sx, by - 144 * sc, 14 * sc, 10 * sc, type === 'zombie' ? '#3b3226' : vest, Math.PI, Math.PI * 2);
-    limb([[sx - 10 * sc, by - 92 * sc], [sx + 18 * sc, by - 100 * sc]], 7 * sc, '#1b1d20');
+    limb([[sx - 10 * sc, by - 92 * sc], [sx + 18 * sc, by - 100 * sc]], 7 * sc, en.zed ? skin : '#1b1d20');
     en.gx = sx + 18 * sc; en.gy = by - 100 * sc;
     if (en.muzzle > 0) oval(en.gx, en.gy, 12 * sc, 12 * sc, '#ffea00');
     if (en.team === myTeam) shape(myTeam === 'red' ? '#ff6b78' : '#4fc3f7', [[sx - 9, ty - 30 * sc], [sx + 9, ty - 30 * sc], [sx, ty - 30 * sc + 10]]);
@@ -1868,8 +2766,8 @@ function drawEnemy(en, fov, cx, cy) {
     if (front) { [-10, 0, 10].forEach(x => cube(x, 93 + bob, 15, 8, 12, 5, shade, 10)); if (lod === 2) cube(10, 112 + bob, 15, 6, 10, 4, '#1c1e21', 10); }
     else cube(0, 103 + bob, -18, 24, 30, 12, shade, 8);
   }
-  // 銃
   const gy = 98 + bob;
+  if (!en.zed) { // 銃
   cube(9, gy, 27, 7, 11, 34, '#2a2e33', 4);
   tube([9, gy + 1, 44], [9, gy + 1, 64], 2.6, 2.6, '#181a1d', 4, 4);
   if (lod) {
@@ -1877,11 +2775,12 @@ function drawEnemy(en, fov, cx, cy) {
     tube([9, gy - 5, 31], [9, gy - 19, 36], 3.5, 3.5, '#1c1f22', 4, 3);
     cube(9, gy + 9, 25, 5, 6, 10, '#101214', 5);
   }
+  }
   // 腕と手
   [-1, 1].forEach(d => {
     const sh = [d * 24, 117 + bob, 0];
-    const hand = d > 0 ? [11, gy - 6, 19] : [6, gy - 4, 37];
-    const el = [d > 0 ? 29 : -25, 96 + bob, d > 0 ? 4 : 17];
+    const hand = en.zed ? [d * 15, 108 + bob + step * d * 5, 52] : d > 0 ? [11, gy - 6, 19] : [6, gy - 4, 37];
+    const el = en.zed ? [d * 24, 111 + bob, 26] : [d > 0 ? 29 : -25, 96 + bob, d > 0 ? 4 : 17];
     tube(sh, el, 7, 5.5, d > 0 ? shade : cloth); tube(el, hand, 5.5, 4, d > 0 ? shade : cloth);
     if (lod) { cube(hand[0], hand[1], hand[2], 8, 8, 8, type === 'zombie' ? skin : '#2b2b26', 5); if (lod === 2) tube([d * 23, 114 + bob, 0], [d * 26, 122 + bob, 0], 9, 6, vest, sides, 3); }
   });
@@ -1908,10 +2807,10 @@ function drawEnemy(en, fov, cx, cy) {
 
   // 影 → 奥の面から順に描く
   const toScreen = p => {
-    const wx = en.x + p[0] * c + p[2] * s, wz = en.z - p[0] * s + p[2] * c, v = toCam(wx, p[1], wz);
+    const wx = en.x + (p[0] * c + p[2] * s) * big, wz = en.z + (p[2] * c - p[0] * s) * big, v = toCam(wx, p[1] * big, wz);
     return v.rz < 10 ? null : [cx + v.rx * fov / v.rz, cy - v.ry * fov / v.rz];
   };
-  oval(sx, by, 30 * sc, 7 * sc, 'rgba(0,0,0,0.3)');
+  if (!(en.air > 0)) oval(sx, by, 30 * sc, 7 * sc, 'rgba(0,0,0,0.3)');
   faces.sort((a, b) => b.d - a.d);
   ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
   for (const f of faces) {
@@ -1978,8 +2877,8 @@ function updateParty() {
   btn.style.fontSize = on ? '22px' : '';
   el('disconnect-btn').style.display = on ? '' : 'none';
   // 他の人がいる間はチーム戦だけ
-  ['dopa', 'br'].forEach(k => { const b = el(`mode-${k}`); b.disabled = on; b.style.opacity = on ? 0.35 : 1; });
-  ['dopa', 'br', 'team'].forEach(k => el(`mode-${k}`).classList.toggle('sel', k === (on ? 'team' : lobbyMode)));
+  ['br', 'zombie'].forEach(k => { const b = el(`mode-${k}`); b.disabled = on; b.style.opacity = on ? 0.35 : 1; });
+  ['br', 'team', 'zombie'].forEach(k => el(`mode-${k}`).classList.toggle('sel', k === (on ? 'team' : lobbyMode)));
   el('party-list').textContent = on ? roster().map(p => `P${p.slot + 1}${p.slot === net.slot ? '（あなた）' : ''} ${teamOfSlot(p.slot) === 'blue' ? '🔵' : '🔴'} ${p.slot === 0 ? 'ホスト' : p.ready ? '✔準備OK' : '準備中'}`).join('\n') : '';
 }
 function toggleReady() {
@@ -2172,7 +3071,7 @@ function onHostData(m) {
   else if (!net.inMatch) return;
   else if (m.t === 's' && Array.isArray(m.e)) applySnapshot(m);
   else if (m.t === 'down') { hp = 0; updateUI(); downPlayer(); }
-  else if (m.t === 'kill') { const e = enemies.find(e => e.nid === m.id) || { sx: canvas.width / 2, ty: canvas.height / 2, by: canvas.height / 2 }; kills++; onKill(e); addXp(XP_KILL); updateUI(); }
+  else if (m.t === 'kill') { const e = enemies.find(e => e.nid === m.id) || { sx: VW / 2, ty: VH / 2, by: VH / 2 }; kills++; onKill(e); addXp(XP_KILL); updateUI(); }
   else if (m.t === 'end') finishMatch(num(m.b, 0, 999), num(m.r, 0, 999));
   else if (m.t === 'quit') backToLobby('ホストがロビーに戻りました');
 }
@@ -2241,11 +3140,11 @@ function finishMatch(blue, red) {
   const win = blue === red ? null : blue > red ? 'blue' : 'red';
   if (win === myTeam) addXp(XP_WIN);
   const title = !win ? '引き分け！' : win === myTeam ? `🎉 あなたの勝ち！（${win === 'blue' ? '青' : '赤'}チーム）` : `負け…（${win === 'blue' ? '青' : '赤'}チームの勝ち）`;
-  setTimeout(() => { document.exitPointerLock?.(); alert(`⏱ タイムアップ！\n${title}\n青 ${blue} - ${red} 赤 / あなたのキル: ${kills}`); initGame(); }, 100);
+  setTimeout(() => { document.exitPointerLock?.(); showResult(`⏱ タイムアップ！\n${title}\n青 ${blue} - ${red} 赤 / あなたのキル: ${kills}`); initGame(); }, 100);
 }
 // ロビーに集まった人を並べて描く
 function drawParty() {
-  const W = canvas.width, H = canvas.height, t = performance.now() / 1000;
+  const W = VW, H = VH, t = performance.now() / 1000;
   const list = roster(), left = W > 700 ? 205 : 135, right = W - (W > 700 ? 300 : 205);
   const gap = Math.max(60, right - left) / list.length, base = H * 0.76;
   const sc = Math.max(0.5, Math.min(H * 0.45 / 165, gap / 120)), mySkin = save.skin;
@@ -2286,7 +3185,12 @@ function loop(now = performance.now()) {
   if (feverT > 0) playBgm();
   if (reloadT > 0 && --reloadT === 0) { ammo = maxAmmoOf(currentWep); isReloading = false; updateUI(); }
 
-  if (stormRadius > 260) {
+  if (brIsland) {
+    if (waitT % 60 === 0 && waitT <= 180) tone(880, 880, 0.1, 0.12);
+    if (--waitT <= 0) jumpFromBus();
+  }
+  if (bus) { bus.z += 1.5; bus.x += 0.6; if (++bus.t > 1800) bus = null; }
+  if (!brIsland && !zombieMode && stormRadius > 260) {
     stormRadius -= brMode ? 0.95 : 0.45;
     if (Math.floor(stormRadius) % 15 === 0) document.getElementById('storm-rad').textContent = Math.floor(stormRadius);
   }
@@ -2325,6 +3229,12 @@ function loop(now = performance.now()) {
   if (teamMode) for (let i = teamDead.length - 1; i >= 0; i--) if (--teamDead[i].t <= 0) { const d = teamDead.splice(i, 1)[0]; d.remote ? addGuest(d.slot) : spawnBot(d.team); }
   if (isCod()) codUpdate();
   if (safeT > 0 && drop <= 0) safeT--;
+  updateVictory();
+  updateZombie();
+  const slow = winT > 0 ? 0.22 : 1; // ビクロイ中はスロー
+  if (jumpY > 0) { jumpY = Math.max(0, jumpY + jumpV); jumpV -= 0.55; player.eyeY = 110 + jumpY; if (jumpY === 0) noise(0.07, 0.12, 500); }
+  if (shotGap > 0) shotGap--;
+  updateSupply();
   if (drop > 0) { // パラシュート降下
     drop = Math.max(0, drop - 3); player.eyeY = 110 + drop;
     if (drop === 0) { const s = safePos(player.x, player.z); player.x = s.x; player.z = s.z; showHit('着地！宝箱を探せ！', '#ffd32a'); safeT = SAFE_FRAMES; }
@@ -2333,8 +3243,8 @@ function loop(now = performance.now()) {
 
   if (lastRawX !== null && document.pointerLockElement !== canvas) {
     const zf = isZoomed ? 0.45 : 1.0;
-    if (lastRawX <= canvas.width * 0.04) player.angle -= 0.035 * sensitivity * zf;
-    else if (lastRawX >= canvas.width * 0.96) player.angle += 0.035 * sensitivity * zf;
+    if (lastRawX <= VW * 0.04) player.angle -= 0.035 * sensitivity * zf;
+    else if (lastRawX >= VW * 0.96) player.angle += 0.035 * sensitivity * zf;
   }
 
   let moving = false;
@@ -2343,13 +3253,16 @@ function loop(now = performance.now()) {
     if (f !== 0 || r !== 0) {
       moving = true;
       const len = Math.hypot(f, r); f /= len; r /= len;
-      const s = Math.sin(player.angle), c = Math.cos(player.angle), spd = drop > 0 ? 12 : isZoomed ? player.speed * 0.55 : player.speed * (isCod() && sprint && f > 0 ? 1.55 : 1);
-      const vx = (s * f + c * r) * spd, vz = (c * f - s * r) * spd;
+      const s = Math.sin(player.angle), c = Math.cos(player.angle), spd = drop > 0 ? 12 : isZoomed ? player.speed * 0.55 : player.speed * (sprint && f > 0 ? 1.55 : 1);
+      const spdNow = spd * slow;
+      const vx = (s * f + c * r) * spdNow, vz = (c * f - s * r) * spdNow;
       if (drop > 0 ? Math.abs(player.x + vx) < MAP_LIMIT - 100 : !hitBld(player.x + vx, player.z, 35)) player.x += vx;
       if (drop > 0 ? Math.abs(player.z + vz) < MAP_LIMIT - 100 : !hitBld(player.x, player.z + vz, 35)) player.z += vz;
     }
   }
 
+  if (foeStepT > 0) foeStepT--;
+  if (moving && drop <= 0 && jumpY <= 0 && --stepT <= 0) { stepT = sprint ? 14 : 21; noise(0.05, 0.07, 420); }
   chests.forEach(ch => {
     if (drop <= 0 && !ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 85) {
       ch.opened = true;
@@ -2374,45 +3287,56 @@ function loop(now = performance.now()) {
   if (dmgFlash > 0) dmgFlash -= 0.03;
   if (healFlash > 0) healFlash -= 0.025;
 
-  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const cx = VW / 2, cy = VH / 2;
   const fov = isZoomed ? (currentWep === 1 ? 1450 : 880) : 560;
   const hz = cy + player.pitch * fov;
 
   ctx.save();
   if (shake > 0.5) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.82; }
   const sky = ctx.createLinearGradient(0, 0, 0, hz);
-  sky.addColorStop(0, isCod() ? '#66788a' : '#4da6ff');
-  sky.addColorStop(1, isCod() ? '#cfc8b4' : '#cbe8ff');
+  sky.addColorStop(0, zombieMode ? '#070b22' : isCod() ? '#66788a' : '#4da6ff');
+  sky.addColorStop(1, zombieMode ? '#3b2b5c' : isCod() ? '#cfc8b4' : '#cbe8ff');
   let skyFill = sky;
   if (feverT > 0) { // ボーナスタイム中は虹色の空（ゆっくり流れる）
-    skyFill = ctx.createLinearGradient(0, 0, canvas.width, 0);
+    skyFill = ctx.createLinearGradient(0, 0, VW, 0);
     const shift = (performance.now() / 20) % 360;
     for (let i = 0; i <= 6; i++) skyFill.addColorStop(i / 6, `hsl(${(i * 60 + shift) % 360},95%,62%)`);
   }
   ctx.fillStyle = teamMode ? '#6f6a62' : skyFill; // 建物の中は天井
-  ctx.fillRect(0, 0, canvas.width, Math.max(0, hz));
+  ctx.fillRect(0, 0, VW, Math.max(0, hz));
 
-  const ground = ctx.createLinearGradient(0, hz, 0, Math.max(hz + 1, canvas.height));
-  ground.addColorStop(0, brMode ? '#b59a6e' : isCod() ? '#8b8568' : '#4cd137');
-  ground.addColorStop(1, brMode ? '#c49a58' : isCod() ? '#555238' : '#44bd32');
+  if (!teamMode && !liteMode) drawHorizon(fov, cx, hz);
+  const ground = ctx.createLinearGradient(0, hz, 0, Math.max(hz + 1, VH));
+  ground.addColorStop(0, zombieMode ? '#3a4d3c' : brIsland ? '#5dade2' : brMode ? '#b59a6e' : isCod() ? '#8b8568' : '#4cd137');
+  ground.addColorStop(1, zombieMode ? '#1d2b20' : brIsland ? '#1f6f9f' : brMode ? '#c49a58' : isCod() ? '#555238' : '#44bd32');
   ctx.fillStyle = ground;
-  ctx.fillRect(0, hz, canvas.width, Math.max(0, canvas.height - hz));
+  ctx.fillRect(0, hz, VW, Math.max(0, VH - hz));
 
-  if (teamMode) { ctx.fillStyle = '#8a8378'; ctx.fillRect(0, hz, canvas.width, Math.max(0, canvas.height - hz)); drawTeamRoom(fov, cx, hz); }
-  if (brMode) drawGround(fov, cx, hz);
+  if (teamMode) { ctx.fillStyle = '#8a8378'; ctx.fillRect(0, hz, VW, Math.max(0, VH - hz)); drawTeamRoom(fov, cx, hz); }
+  if (brIsland) {
+    const disc = (rad, color) => fillPoly3D(Array.from({ length: 24 }, (_, i) => [Math.cos(i / 12 * Math.PI) * rad, 0, Math.sin(i / 12 * Math.PI) * rad]), color, fov, cx, hz);
+    disc(1250, '#aee3f5'); disc(1150, '#e8cf8e'); disc(800, '#6fbf4a');
+  } else if (brMode) drawGround(fov, cx, hz);
+  if (!liteMode && !teamMode) {
+    if (!brMode && !zombieMode) drawGrass(fov, cx, hz);
+    const haze = ctx.createLinearGradient(0, hz, 0, hz + 90); // 遠くのかすみ
+    haze.addColorStop(0, 'rgba(225,240,255,0.55)'); haze.addColorStop(1, 'rgba(225,240,255,0)');
+    if (!zombieMode) { ctx.fillStyle = haze; ctx.fillRect(0, hz, VW, 90); }
+  }
   const list = [];
   const inside = houses.find(h => Math.abs(player.x - h.x) < HOUSE_W / 2 && Math.abs(player.z - h.z) < HOUSE_D / 2);
   buildings.forEach(b => {
     const { rx, rz } = toCam(b.x, 0, b.z);
     // 画面の外は描かない
     if (b.house && Math.hypot(b.house.x - player.x, b.house.z - player.z) > HOUSE_LOD) return;
-    if (rz > -Math.max(b.w, b.d) && rz < VIEW && Math.abs(rx) < Math.max(0, rz) * canvas.width / fov * 0.75 + 450) list.push({ t: 'b', rz, o: b });
+    if (b.cull && rz > (liteMode ? b.cull * 0.5 : b.cull)) return;
+    if (rz > -Math.max(b.w, b.d) && rz < VIEW && Math.abs(rx) < Math.max(0, rz) * VW / fov * 0.75 + 450) list.push({ t: 'b', rz, o: b });
   });
   decor.forEach(o => { const { rz } = toCam(o.x, 0, o.z); if (rz > -200 && rz < HOUSE_LOD) list.push({ t: 'd', rz, o }); });
   houses.forEach(h => {
     if (h === inside && player.eyeY <= WALL_H) return;
     const { rx, rz } = toCam(h.x, 0, h.z);
-    if (rz < -400 || rz > VIEW || Math.abs(rx) > Math.max(0, rz) * canvas.width / fov * 0.75 + 800) return;
+    if (rz < -400 || rz > VIEW || Math.abs(rx) > Math.max(0, rz) * VW / fov * 0.75 + 800) return;
     // 一番手前の角の奥行きで並べる（壁より後に描く）
     const near = Math.min(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a, b]) => toCam(h.x + a * HOUSE_W / 2, 0, h.z + b * HOUSE_D / 2).rz));
     list.push({ t: 'r', rz: near - 15, o: h });
@@ -2424,10 +3348,13 @@ function loop(now = performance.now()) {
     const en = enemies[i];
     if (en.muzzle > 0) en.muzzle--;
     en.walk += 0.22;
-    if (!teamMode && hitBld(en.x, en.z, 55)) { const s = safePos(en.x, en.z); en.x = s.x; en.z = s.z; }
+    if (!teamMode && !zombieMode && !(en.air > 0) && hitBld(en.x, en.z, 55)) { const s = safePos(en.x, en.z); en.x = s.x; en.z = s.z; }
 
     if (online && (!net.isHost || en.remote)) netMove(en);
     else if (teamMode) teamAI(en);
+    else if (brIsland) idleBot(en);
+    else if (zombieMode) zombieAI(en);
+    else if (en.air > 0) chuteBot(en);
     else if (feverT > 0) rush(en);
     else if (en.blind > 0) en.blind--;
     else {
@@ -2439,6 +3366,7 @@ function loop(now = performance.now()) {
         en.aiT = 25 + Math.floor(Math.random() * 35);
         en.strafe = Math.random() < 0.5 ? 1 : -1;
         if (!see) en.moveAng += (Math.random() - 0.5) * 1.8;
+        if (!see && supply && Math.random() < 0.6 && Math.hypot(supply.x - en.x, supply.z - en.z) < 1800) en.moveAng = Math.atan2(supply.x - en.x, supply.z - en.z);
       }
       // 撃たれたbotは気づいて追いかけてくる
       if (!see && drop <= 0 && safeT <= 0 && en.hp < BOT_MAX_HP && d < 2200) en.moveAng = Math.atan2(player.x - en.x, player.z - en.z);
@@ -2475,22 +3403,30 @@ function loop(now = performance.now()) {
       if (--en.fightT <= 0 && enemies.length > 2) {
         en.fightT = 2400 + Math.random() * 3600;
         const oi = Math.floor(Math.random() * enemies.length);
-        if (oi !== i) {
+        if (oi !== i && !(enemies[oi].air > 0)) {
           en.muzzle = 8; const tg = enemies[oi];
           if (en.vis && tg.vis) tracers.push({ x1: en.gx || en.sx, y1: en.gy || en.ty, x2: tg.sx, y2: (tg.ty + tg.by) / 2, col: '#ffd32a', life: 8 });
-          killEnemy(tg, false);
+          killEnemy(tg, false, nameOf(en));
           if (oi < i) i--;
         }
       }
     }
+    if (en.muzzle === 8 && shotGap <= 0) { soundAt(en.x, en.z, 'shot'); shotGap = 5; }
+    const moved = en.px !== undefined && Math.hypot(en.x - en.px, en.z - en.pz) > 1;
+    en.px = en.x; en.pz = en.z;
+    if (moved && !(en.air > 0) && foeStepT <= 0 && Math.hypot(en.x - player.x, en.z - player.z) < 800) { soundAt(en.x, en.z, 'step'); foeStepT = 17; }
     const { rx, rz } = toCam(en.x, 0, en.z);
     en.rx = rx; en.dist = rz; en.vis = rz > 30 && rz < VIEW;
     if (en.vis) list.push({ t: 'e', rz, o: en });
   }
 
+  if (supply) { const { rz } = toCam(supply.x, 0, supply.z); if (rz > 20) list.push({ t: 'sup', rz }); }
+  if (bus) { const { rz } = toCam(bus.x, 0, bus.z); if (rz > 40) list.push({ t: 'bus', rz }); }
   list.sort((a, b) => b.rz - a.rz);
   list.forEach(it => {
-    if (it.t === 'b') drawBuilding(it.o, fov, cx, hz);
+    if (it.t === 'sup') drawSupply(fov, cx, hz);
+    else if (it.t === 'bus') drawBus(fov, cx, hz);
+    else if (it.t === 'b') drawBuilding(it.o, fov, cx, hz);
     else if (it.t === 'd') drawBox(it.o.x, it.o.y, it.o.z, it.o.w, it.o.h, it.o.d, 0, { f: it.o.color, s: it.o.color, t: '#8e3f33', st: '#6d5a48' }, fov, cx, hz);
     else if (it.t === 'r') drawRoof(it.o, fov, cx, hz);
     else if (it.t === 'c') {
@@ -2502,21 +3438,26 @@ function loop(now = performance.now()) {
       drawBox(it.o.x, 15 + Math.sin(it.o.bob) * 8, it.o.z, 30, 30, 30, it.o.bob, { f: '#fff', s: '#dfe6e9', t: '#2ecc71', st: '#2ecc71' }, fov, cx, hz);
     } else {
       drawEnemy(it.o, fov, cx, hz);
+      if (it.o.air > 0) drawChute(it.o, fov, cx, hz);
       if (it.o.human) { ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd32a'; ctx.fillText('PLAYER', it.o.sx, it.o.ty - 40 * fov / it.o.dist); ctx.textAlign = 'left'; }
     }
   });
 
+  if (winT > 0 || (gameOver && lastFoe)) {
+    if (lastFoe) drawLastFoe(fov, cx, hz);
+    if (winT % 3 === 0) particles.push({ x: Math.random() * VW, y: -10, vx: (Math.random() - 0.5) * 6, vy: 6 + Math.random() * 5, size: 9, life: 90, col: ['#ff4655', '#ffd32a', '#4fc3f7', '#2ecc71'][winT / 3 % 4] }); // 紙ふぶき
+  }
   if (inside && player.eyeY <= WALL_H) drawCeiling(inside, fov, cx, hz);
-  else if (!teamMode) drawStormWall3D(fov, cx, hz);
+  else if (!teamMode && !brIsland && !zombieMode) drawStormWall3D(fov, cx, hz);
 
   for (let i = tracers.length - 1; i >= 0; i--) {
     const t = tracers[i];
     ctx.strokeStyle = t.col; ctx.lineWidth = t.life * 0.6;
     ctx.beginPath(); ctx.moveTo(t.x1, t.y1); ctx.lineTo(t.x2, t.y2); ctx.stroke();
-    if (--t.life <= 0) tracers.splice(i, 1);
+    if ((t.life -= slow) <= 0) tracers.splice(i, 1);
   }
   for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.8;
+    const p = particles[i]; p.x += p.vx * slow; p.y += p.vy * slow; p.vy += 0.8 * slow; p.life += 1 - slow;
     ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, p.size || 6, p.size || 6);
     if (--p.life <= 0) particles.splice(i, 1);
   }
@@ -2524,7 +3465,7 @@ function loop(now = performance.now()) {
 
   if (inStorm) {
     ctx.fillStyle = 'rgba(142, 68, 173, 0.28)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, VW, VH);
   }
 
   ctx.restore();
@@ -2533,23 +3474,24 @@ function loop(now = performance.now()) {
   if (healCast <= 0 && drop <= 0 && respawnT <= 0) {
     if (isZoomed && currentWep === 1) {
       ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.beginPath();
-      ctx.rect(0, 0, canvas.width, canvas.height); ctx.arc(cx, cy, Math.min(cx, cy) * 0.78, 0, Math.PI * 2, true); ctx.fill();
+      ctx.rect(0, 0, VW, VH); ctx.arc(cx, cy, Math.min(cx, cy) * 0.78, 0, Math.PI * 2, true); ctx.fill();
       ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 1.5; ctx.beginPath();
-      ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height); ctx.stroke();
+      ctx.moveTo(0, cy); ctx.lineTo(VW, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, VH); ctx.stroke();
     } else if (isCod() || teamMode) {
       drawViewModel(cx, cy);
     } else {
-      const gx = canvas.width * 0.62, gy = canvas.height - wep.gh + 10 + recoil;
+      const gx = VW * 0.62, gy = VH - wep.gh + 10 + recoil;
       if (muzzle > 0) { ctx.fillStyle = '#ffea00'; ctx.beginPath(); ctx.arc(gx + wep.gw * 0.5, gy, 35, 0, Math.PI * 2); ctx.fill(); }
       ctx.fillStyle = gunPaint('#1e272e'); ctx.fillRect(gx, gy, wep.gw, wep.gh);
       ctx.fillStyle = wep.color; ctx.fillRect(gx + 12, gy + 20, wep.gw - 24, 12);
     }
   }
 
-  if (dmgFlash > 0) { ctx.fillStyle = `rgba(255,0,0,${dmgFlash})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-  if (healFlash > 0) { ctx.fillStyle = `rgba(46,204,113,${healFlash})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  if (dmgFlash > 0) { ctx.fillStyle = `rgba(255,0,0,${dmgFlash})`; ctx.fillRect(0, 0, VW, VH); }
+  if (healFlash > 0) { ctx.fillStyle = `rgba(46,204,113,${healFlash})`; ctx.fillRect(0, 0, VW, VH); }
 
-  const mmR = 56, mmX = canvas.width - mmR - 20, mmY = 125 + mmR, scM = mmR / (brMode ? 6400 : teamMode ? 1500 : 2400);
+  if (victoryEl.style.display === 'flex') return; // ビクロイ中は文字やマップを出さない
+  const mmR = 56, mmX = VW - mmR - 20, mmY = 125 + mmR, scM = mmR / (brMode ? 6400 : teamMode ? 1500 : zombieMode ? 1600 : 2400);
   ctx.save();
   ctx.beginPath(); ctx.arc(mmX, mmY, mmR, 0, Math.PI * 2); ctx.clip();
   ctx.fillStyle = 'rgba(15,25,35,0.82)'; ctx.fillRect(mmX - mmR, mmY - mmR, mmR * 2, mmR * 2);
@@ -2570,6 +3512,11 @@ function loop(now = performance.now()) {
     const { rx, rz } = toCam(ch.x, 0, ch.z);
     ctx.fillStyle = '#ffd32a'; ctx.fillRect(mmX + rx * scM - 2, mmY - rz * scM - 2, 4, 4);
   });
+  if (supply) {
+    let { rx, rz } = toCam(supply.x, 0, supply.z);
+    const k = Math.min(1, (mmR - 6) / (Math.hypot(rx, rz) * scM || 1)); // 遠くてもふちに表示
+    ctx.fillStyle = performance.now() % 600 < 300 ? '#ff4655' : '#ffd32a'; ctx.fillRect(mmX + rx * scM * k - 4, mmY - rz * scM * k - 4, 8, 8);
+  }
   items.forEach(it => {
     const { rx, rz } = toCam(it.x, 0, it.z);
     ctx.fillStyle = '#2ecc71'; ctx.fillRect(mmX + rx * scM - 2, mmY - rz * scM - 2, 4, 4);
@@ -2581,6 +3528,15 @@ function loop(now = performance.now()) {
   });
   ctx.restore();
 
+  ctx.save();
+  ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right';
+  for (let i = killLog.length - 1; i >= 0; i--) {
+    const f = killLog[i], y = mmY + mmR + 14 + i * 21, w = ctx.measureText(f.text).width;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(VW - w - 30, y, w + 16, 19);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, VW - 22, y + 14);
+    if (--f.life <= 0) killLog.splice(i, 1);
+  }
+  ctx.restore();
   ctx.strokeStyle = '#00ffcc'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(mmX, mmY, mmR, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#00ffcc'; ctx.beginPath(); ctx.moveTo(mmX, mmY - 5); ctx.lineTo(mmX - 4, mmY + 4); ctx.lineTo(mmX + 4, mmY + 4); ctx.closePath(); ctx.fill();
@@ -2597,7 +3553,7 @@ function loop(now = performance.now()) {
 
   if (isCod()) drawCodHud(cx);
   if (respawnT > 0) {
-    ctx.save(); ctx.fillStyle = 'rgba(60,0,10,0.6)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save(); ctx.fillStyle = 'rgba(60,0,10,0.6)'; ctx.fillRect(0, 0, VW, VH);
     ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = '#000';
     [['やられた！', 44, -40, '#ff4655'], [`復活まで ${Math.ceil(respawnT / 60)}`, 32, 20, '#fff']].forEach(([t, size, dy, c]) => {
       ctx.font = `bold ${size}px sans-serif`; ctx.fillStyle = c; ctx.strokeText(t, cx, cy + dy); ctx.fillText(t, cx, cy + dy);
@@ -2642,7 +3598,7 @@ function loop(now = performance.now()) {
     const hue = (performance.now() / 5) % 360;
     ctx.save();
     ctx.strokeStyle = `hsl(${hue},100%,55%)`; ctx.lineWidth = 18; ctx.globalAlpha = 0.75;
-    ctx.strokeRect(9, 9, canvas.width - 18, canvas.height - 18);
+    ctx.strokeRect(9, 9, VW - 18, VH - 18);
     ctx.restore();
     ctx.font = 'bold italic 40px sans-serif'; ctx.lineWidth = 6; ctx.fillStyle = `hsl(${hue},100%,65%)`;
     ctx.strokeText('🔥 FEVER 🔥', cx, 60); ctx.fillText('🔥 FEVER 🔥', cx, 60);
@@ -2650,18 +3606,28 @@ function loop(now = performance.now()) {
   }
   if (brMode) {
     ctx.textAlign = 'center'; ctx.font = 'bold 18px sans-serif'; ctx.lineWidth = 4; ctx.fillStyle = '#fff';
-    const area = inside ? '📍 街（家の中）' : player.x < 0 ? '📍 荒野' : '📍 街';
+    const area = brIsland ? '🏝 待機島' : inside ? '📍 街（家の中）' : areaAt(player.x, player.z) || (player.x < 0 ? '📍 荒野' : '📍 街');
     ctx.strokeText(area, cx, 138); ctx.fillText(area, cx, 138);
+  }
+  if (brIsland) {
+    ctx.font = 'bold 32px sans-serif'; ctx.lineWidth = 6; ctx.fillStyle = '#fff';
+    const msg = `🚌 出発まで あと${Math.ceil(waitT / 60)}秒`;
+    ctx.strokeText(msg, cx, 180); ctx.fillText(msg, cx, 180);
   }
   if (drop > 0) {
     ctx.font = 'bold 30px sans-serif'; ctx.lineWidth = 6; ctx.fillStyle = '#fff';
-    const msg = `🪂 降下中… ${Math.ceil(drop / 10)}m（WASDで移動）`;
+    const msg = `🪂 降下中… ${Math.ceil(drop / 10)}m（${touchMode ? 'スティック' : 'WASD'}で移動）`;
     ctx.strokeText(msg, cx, cy - 140); ctx.fillText(msg, cx, cy - 140);
   }
   if (safeT > 0) {
     ctx.font = 'bold 22px sans-serif'; ctx.lineWidth = 5; ctx.fillStyle = '#4fc3f7';
     const msg = `🛡 敵に狙われない：あと${Math.ceil(safeT / 60)}秒`;
     ctx.strokeText(msg, cx, 170); ctx.fillText(msg, cx, 170);
+  }
+  if (zombieMode) {
+    ctx.font = 'bold 24px sans-serif'; ctx.lineWidth = 5; ctx.fillStyle = '#8fe38f';
+    const msg = `🧟 ウェーブ ${wave}　残り ${enemies.length + waveLeft}体`;
+    ctx.strokeText(msg, cx, 60); ctx.fillText(msg, cx, 60);
   }
   shownScore += Math.ceil((score - shownScore) * 0.15);
   ctx.font = 'bold 26px sans-serif'; ctx.lineWidth = 5; ctx.fillStyle = '#ffd32a';
