@@ -37,7 +37,6 @@
   .lb-title { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 900; font-style: italic; white-space: nowrap; }
   .lb-title span { color: #ffd32a; }
   .lb-locker { left: 16px; top: 120px; width: 180px; }
-  #skin-list { display: grid !important; grid-template-columns: 1fr 1fr; }
   .lb-play { position: absolute; right: 20px; bottom: 20px; width: 270px; display: flex; flex-direction: column; gap: 10px; }
   .lb-mode { background: rgba(8, 20, 60, 0.8); color: #fff; border: 3px solid rgba(255,255,255,0.3); border-radius: 10px; padding: 9px 14px; font-size: 16px; font-weight: bold; text-align: left; cursor: pointer; }
   .lb-mode small { display: block; font-size: 11px; font-weight: normal; }
@@ -60,12 +59,17 @@
   #settings-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 5; }
   #settings-panel .lb-mode { width: 100%; }
   #shop-btn { position: absolute; left: 16px; top: 120px; width: 214px; padding: 10px; font-size: 18px; font-weight: bold; color: #fff; background: #c0306a; border: 2px solid #ffd32a; border-radius: 10px; cursor: pointer; }
+  #locker-btn { position: absolute; left: 16px; top: 176px; width: 214px; padding: 10px; font-size: 18px; font-weight: bold; color: #fff; background: #2766c9; border: 2px solid #ffd32a; border-radius: 10px; cursor: pointer; }
+  #locker-panel { position: absolute; left: 12px; top: 12px; max-height: calc(100% - 24px); width: min(270px, 40vw); box-sizing: border-box; overflow: auto; display: none; flex-direction: column; gap: 8px; z-index: 6; background: rgba(8, 20, 60, 0.92); border: 2px solid #ffd32a; border-radius: 12px; padding: 12px; }
+  #locker-panel h2 { margin: 0; font-size: 20px; }
+  .locker-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0; }
+  .locker-grid .btn { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; }
   #shop-panel { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 6; }
   .shop-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
   .shop-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,0.08); border-radius: 8px; padding: 6px 10px; }
   .shop-row small { display: block; opacity: 0.8; }
   .shop-row .btn { min-width: 96px; white-space: nowrap; }
-  @media (max-width: 700px) { #shop-btn { width: 138px; font-size: 14px; top: 90px; } }
+  @media (max-width: 700px) { #shop-btn { width: 138px; font-size: 14px; top: 90px; } #locker-btn { width: 138px; font-size: 14px; top: 136px; } }
   /* ===== スマホ・タブレット ===== */
   canvas { touch-action: none; }
   body.touch, body.touch button { -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
@@ -84,11 +88,9 @@
   #t-aim { right: 128px; bottom: 112px; }
   #t-reload { right: 128px; bottom: 42px; }
   #t-heal { right: 30px; bottom: 186px; border-color: #2ecc71; }
-  #t-flash { right: 100px; bottom: 186px; }
-  #t-smoke { right: 170px; bottom: 186px; }
   body.touch #bottom-ui { bottom: 4px; gap: 3px; font-size: 12px; }
   body.touch #bottom-ui .bar-row { padding: 3px 8px; gap: 6px; }
-  body.touch #btn-zoom, body.touch #btn-heal, body.touch #btn-flash, body.touch #btn-smoke, body.touch #btn-reload { display: none; }
+  body.touch #btn-zoom, body.touch #btn-heal, body.touch #btn-reload { display: none; }
   #rotate-msg { display: none; position: absolute; inset: 0; z-index: 25; background: rgba(10,15,25,0.95); color: #fff; font-size: 20px; font-weight: bold; justify-content: center; align-items: center; text-align: center; }
   @media (orientation: portrait) { body.touch:not(.lobby) #rotate-msg { display: flex; } }
   @media (max-width: 900px), (max-height: 520px) {
@@ -99,6 +101,7 @@
     .lb-title { font-size: 20px; top: 10px; }
     .lb-profile { top: 8px; left: 8px; width: 210px; padding: 8px 10px; }
     #shop-btn { top: 118px; left: 8px; width: 150px; font-size: 14px; }
+    #locker-btn { top: 164px; left: 8px; width: 150px; font-size: 14px; }
     #avatar-btn { top: 8px; right: 8px; width: 52px; height: 52px; }
     #avatar-menu { top: 66px; right: 8px; }
     .lb-play { width: 210px; right: 8px; bottom: 6px; gap: 5px; }
@@ -129,7 +132,7 @@
   <b>【VALORANT風 3D FPS バトロワ（大きな街版）】<br>
   ・<b>[バトロワモード]</b> 降下中はWASDで移動 ｜ 宝箱で武器とシールド ｜ <b>[4]</b> ピストル<br>
   ・<b>[画面クリック]</b> マウス固定（上下左右に視点移動） ｜ <b>[Esc]</b> 解除<br>
-  ・<b>[WASD]</b> 移動 ｜ <b>[Space]</b> ジャンプ ｜ <b>[Shift]</b> ダッシュ ｜ <b>[1/2/3]</b> 武器 ｜ <b>[R]</b> リロード ｜ <b>[Q]</b> フラッシュ ｜ <b>[E]</b> スモーク<br>
+  ・<b>[WASD]</b> 移動 ｜ <b>[Space]</b> ジャンプ ｜ <b>[Shift]</b> ダッシュ ｜ <b>[1/2/3]</b> 武器 ｜ <b>[R]</b> リロード<br>
   ・<b>[右クリック長押し / Zキー長押し]</b> 狙いながら左クリックで射撃可能！<br>
   ・<b>[宝箱]</b> 低確率で回復キット ｜ <b>[H]</b> 3秒回復 ｜ <b>[P]</b> 一時停止
 </div>
@@ -154,8 +157,6 @@
   <button class="tbtn" id="t-aim">🔍狙う</button>
   <button class="tbtn" id="t-reload">リロード</button>
   <button class="tbtn" id="t-heal">✚回復<br><span id="t-medkits">0</span></button>
-  <button class="tbtn" id="t-flash">フラッシュ</button>
-  <button class="tbtn" id="t-smoke">スモーク</button>
 </div>
 <div id="rotate-msg">📱 スマホを横向きにしてね</div>
 
@@ -179,8 +180,6 @@
     <div>弾: <span id="ammo" style="color:#ff0;">40</span></div>
     <div>キル: <span id="kills" style="color:#ff4655;">0</span></div>
     <button class="btn heal-btn" id="btn-heal">✚ 回復+25 (<span id="medkits">0</span>)</button>
-    <button class="btn" id="btn-flash">フラッシュ</button>
-    <button class="btn" id="btn-smoke">スモーク</button>
     <button class="btn" id="btn-reload">リロード</button>
   </div>
 </div>
@@ -242,11 +241,19 @@
     </div>
   </div>
   <button id="shop-btn">🛒 ショップ</button>
+  <button id="locker-btn">🎒 ロッカー</button>
+  <div id="locker-panel">
+    <h2>🎒 ロッカー</h2>
+    <b>スキン（レベルで解放）</b><div id="skin-list" class="locker-grid"></div>
+    <b>武器（1番の枠）</b><div id="my-guns" class="locker-grid"></div>
+    <b>銃の色</b><div id="my-colors" class="locker-grid"></div>
+    <div style="font-size:11px;opacity:0.8;">新しい武器と色はショップで買えるよ</div>
+    <button class="menu-btn sec" id="locker-close">閉じる</button>
+  </div>
   <div id="shop-panel">
     <div class="menu-card" style="max-height:88vh;overflow:auto;width:min(420px,92vw);">
       <h2 style="margin:0;">🛒 ショップ</h2>
       <div id="wallet" style="font-weight:bold;color:#ffd32a;"></div>
-      <b>スキン（敵の姿・レベルで解放）</b><div id="skin-list" class="shop-list"></div>
       <b>武器（1番の枠に装備）</b><div id="gun-list" class="shop-list"></div>
       <b>銃の色</b><div id="color-list" class="shop-list"></div>
       <button class="menu-btn sec" id="shop-close">閉じる</button>
@@ -299,7 +306,6 @@
   <div id="load-tip" style="font-size:14px;padding:0 16px;text-align:center;"></div>
 </div>
 <div id="hit-msg">KILL!</div>
-<div id="flash-overlay"></div>
 <canvas id="game"></canvas>
 
 <script>
@@ -344,7 +350,7 @@ const houses = [], decor = []; // 入れる家と、当たり判定のない飾�
 const player = { x: 0, z: 0, eyeY: 110, angle: 0, pitch: 0, speed: 7.0 };
 let currentWep = 0, isZoomed = false, hp = 100, kills = 0, ammo = 40, isReloading = false;
 let medkits = 0, healCast = 0, gameOver = false, isPaused = false;
-let recoil = 0, muzzle = 0, smokeTimer = 0, dmgFlash = 0, healFlash = 0;
+let recoil = 0, muzzle = 0, dmgFlash = 0, healFlash = 0;
 let shootCd = 0, isMouseDown = false, lastRawX = null, lastRawY = null;
 let reloadT = 0;
 const mags = WEAPONS.map(w => w.maxAmmo); // 武器ごとの残弾
@@ -587,27 +593,94 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const CAR_COLORS = ['#d63031', '#0984e3', '#fdcb6e', '#00b894', '#dfe6e9', '#2d3436'];
 let ponds = [], camps = [];
 
-function decorateCity() {
-  const streets = [1400, 2500, 3600, 4700, 5800], rows = [-5850, -4550, -3250, -1950, -650, 650, 1950, 3250, 4550, 5850];
-  streets.forEach(sx => rows.forEach((z, j) => {
-    if (Math.abs(z) > 5000) return;
-    prop(sx - 135, z - 330, 'lamp', 14, 14, 230);
-    prop(sx + 135, z + 330, 'lamp', 14, 14, 230);
-    if (!areaAt(sx, z) && Math.random() < 0.55) { const side = pick([-1, 1]); prop(sx + side * 55, z + (Math.random() - 0.5) * 300, 'car', 78, 170, 75, { color: pick(CAR_COLORS) }); }
-  }));
-  // 家の庭（玄関の前はあける）
-  houses.forEach(h => [-1, 1].forEach(dx => [-1, 1].forEach(dz => {
-    const x = h.x + dx * 225, z = h.z + dz * 370;
-    if (Math.random() < 0.5) prop(x, z, 'leaf', 34, 34, 150 + Math.random() * 60, { color: pick(['#2e8b47', '#3aa655', '#4c9a2a', '#e17fa6']) });
-    else if (Math.random() < 0.6) prop(x, z, 'fence', 120, 12, 42);
-  })));
-  // 街の入口の公園
-  for (let z = -5400; z <= 5400; z += 600) {
-    prop(150 + Math.random() * 60, z + Math.random() * 150, 'leaf', 38, 38, 180 + Math.random() * 60, { color: pick(['#2e8b47', '#3aa655', '#4c9a2a']) });
-    if (z % 1200 === 0) prop(400, z + 300, 'bench', 40, 120, 45);
-    else prop(390, z + 300, 'barrel', 40, 40, 55, { color: '#4b7f52' });
+// ===== 街：曲がった道と、まとまって建つ家 =====
+const TOWN_PATHS = [
+  [[900,-6000],[1350,-4300],[900,-2800],[1600,-1400],[2150,0],[1500,1400],[1300,2700],[1000,3600],[1500,4700],[2600,6000]],
+  [[5600,-6000],[4950,-4700],[5350,-3300],[4500,-1700],[3950,0],[4550,1400],[5350,2700],[4600,4200],[5200,6000]],
+  [[0,-1700],[800,-2100],[1900,-2000],[3000,-1500],[3900,-2200],[5200,-2500],[6300,-2300]],
+  [[0,1900],[800,2150],[1900,1700],[3000,1400],[3900,2300],[5350,2700],[6300,2400]],
+  [[1300,2700],[2000,2750],[2900,3300],[3300,4300],[4600,4200]],
+  [[900,-2800],[2200,-3300],[2900,-4600],[4000,-5600],[4950,-4700]],
+  [[3000,-1500],[3150,-950],[3950,0],[3150,950],[3000,1400]],
+  [[3000,-1500],[2500,-850],[2150,0],[2500,850],[3000,1400]]
+];
+const townRoads = TOWN_PATHS.map(p => { // なめらかな曲線にする
+  const out = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+    const n = Math.max(2, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 260));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      out.push([0, 1].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)));
+    }
   }
-  [-3900, -1300, 1300, 3900].forEach(z => prop(330, z, 'fountain', 190, 190, 110, { cull: 5000 }));
+  out.push(p[p.length - 1]);
+  return out;
+});
+const onRoad = (x, z, mx, mz) => townRoads.some(r => r.some(p => Math.abs(p[0] - x) < mx && Math.abs(p[1] - z) < mz));
+let townSeed = 1;
+const seeded = () => (townSeed = townSeed * 16807 % 2147483647) / 2147483647; // 毎回同じ街になる乱数
+function buildTown() {
+  townSeed = 20261228;
+  const fits = (x, z) => x > 450 && x < 5850 && Math.abs(z) < 5700 && !areaAt(x, z) &&
+    !(x > 3500 && x < 4850 && z > -5300 && z < -2550) && !(x > 1350 && x < 2550 && z > 2750 && z < 3800) &&
+    !onRoad(x, z, HOUSE_W / 2 + 125, HOUSE_D / 2 + 125) &&
+    !houses.some(h => Math.abs(h.x - x) < HOUSE_W + 190 && Math.abs(h.z - z) < HOUSE_D + 210);
+  const add = (x, z) => addHouse(x, z, WALL_COLORS[Math.floor(seeded() * 6)], ROOF_COLORS[Math.floor(seeded() * 4)]);
+  // ご近所のかたまりをあちこちに作る
+  for (let i = 0; i < 700 && houses.length < 40; i++) {
+    const r = townRoads[Math.floor(seeded() * townRoads.length)], n = 1 + Math.floor(seeded() * (r.length - 2));
+    const [ax, az] = r[n - 1], [bx, bz] = r[n + 1], len = Math.hypot(bx - ax, bz - az) || 1;
+    const side = seeded() < 0.5 ? -1 : 1, off = 480 + seeded() * 200;
+    const x = r[n][0] - (bz - az) / len * off * side, z = r[n][1] + (bx - ax) / len * off * side;
+    if (!fits(x, z)) continue;
+    add(x, z);
+    for (let k = 0, extra = Math.floor(seeded() * 3); k < 8 && extra > 0 && houses.length < 40; k++) {
+      const a = seeded() * Math.PI * 2, nx = x + Math.cos(a) * (790 + seeded() * 120), nz = z + Math.sin(a) * (730 + seeded() * 120);
+      if (fits(nx, nz)) { add(nx, nz); extra--; }
+    }
+  }
+}
+
+function decorateCity() {
+  const free = (x, z, m) => !onRoad(x, z, m, m) && !houses.some(h => Math.abs(h.x - x) < HOUSE_W / 2 + m && Math.abs(h.z - z) < HOUSE_D / 2 + m) && !hitBld(x, z, 20);
+  const GREENS = ['#2e8b47', '#3aa655', '#4c9a2a', '#6ab04c', '#e17fa6'];
+  // 道ぞいの街灯と止まっている車
+  townRoads.forEach(r => r.forEach(([x, z], i) => {
+    if (i < 1 || i >= r.length - 1 || areaAt(x, z)) return;
+    const [ax, az] = r[i - 1], [bx, bz] = r[i + 1], len = Math.hypot(bx - ax, bz - az) || 1;
+    const nx = -(bz - az) / len, nz = (bx - ax) / len, side = i % 2 ? 1 : -1;
+    if (i % 4 === 0) prop(x + nx * 190 * side, z + nz * 190 * side, 'lamp', 14, 14, 230);
+    if (i % 7 === 3) prop(x + nx * 75 * side, z + nz * 75 * side, 'car', ...(Math.abs(bz - az) > Math.abs(bx - ax) ? [78, 170] : [170, 78]), 75, { color: pick(CAR_COLORS) });
+  }));
+  // 家のまわり：庭の木、生け垣、物置
+  houses.forEach(h => {
+    [-1, 1].forEach(dx => [-1, 1].forEach(dz => {
+      const x = h.x + dx * (330 + seeded() * 60), z = h.z + dz * (230 + seeded() * 90), r = seeded();
+      if (!free(x, z, 0) || onRoad(x, z, 140, 140)) return;
+      if (r < 0.45) prop(x, z, 'leaf', 34, 34, 150 + seeded() * 80, { color: GREENS[Math.floor(seeded() * 5)] });
+      else if (r < 0.62) prop(x, z, 'fence', 120, 12, 42);
+      else if (r < 0.72) prop(x, z, 'crate', 80, 80, 70);
+      else if (r < 0.8) prop(x, z, 'barrel', 40, 40, 55, { color: '#4b7f52' });
+    }));
+  });
+  // 空き地は小さな林や公園にする
+  for (let i = 0, groves = 0; i < 500 && groves < 34; i++) {
+    const x = 350 + seeded() * 5500, z = seeded() * 11400 - 5700;
+    if (areaAt(x, z) || !free(x, z, 270)) continue;
+    groves++;
+    for (let k = 0; k < 5; k++) {
+      const tx = x + seeded() * 360 - 180, tz = z + seeded() * 360 - 180;
+      prop(tx, tz, 'leaf', 38, 38, 160 + seeded() * 130, { color: GREENS[Math.floor(seeded() * 5)] });
+    }
+    if (groves % 3 === 0) prop(x + 220, z, 'bench', 40, 120, 45);
+    if (groves % 8 === 0) prop(x - 240, z + 40, 'fountain', 190, 190, 110, { cull: 5000 });
+  }
+  // 街と荒野のさかい目
+  for (let z = -5600; z <= 5600; z += 330) {
+    const x = 60 + seeded() * 300, zz = z + seeded() * 200;
+    if (!onRoad(x, zz, 160, 160)) prop(x, zz, 'leaf', 38, 38, 150 + seeded() * 100, { color: GREENS[Math.floor(seeded() * 4)] });
+  }
 }
 
 function decorateWasteland() {
@@ -691,17 +764,16 @@ const inLandmark = (x, z) => AREAS.slice(0, 2).some(a => Math.hypot(x - a[1], z 
 function buildBattleMap() {
   MAP_LIMIT = 8400;
   buildings.length = houses.length = decor.length = 0;
-  // 街（右側）：入れる家とビル
-  [850, 1950, 3050, 4150, 5250].forEach((x, i) => [-4550, -3250, -1950, -650, 650, 1950, 3250, 4550].forEach((z, j) =>
-    PLAZA.some(p => p[0] === x && p[1] === z) || addHouse(x, z, WALL_COLORS[(i + j * 2) % 6], ROOF_COLORS[(i * 3 + j) % 4])));
-  // ビル街（街の奥）：高層ビル
-  [6300, 7100, 7900].forEach((x, c) => [-6500, -5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200, 6500].forEach((z, i) => {
-    const th = [THEMES.city, THEMES.tower, THEMES.brick][(i + c) % 3];
-    buildings.push({ x, z: z + (c % 2) * 300, w: 320, d: 320, h: 480 + ((i * 5 + c * 3) % 7) * 110, th });
-  }));
-  // 街の北と南にもビル
-  [850, 1950, 3050, 4150, 5250].forEach((x, i) => [-6300, 6300].forEach((z, j) =>
-    buildings.push({ x, z, w: 360, d: 300, h: 380 + ((i + j * 2) % 4) * 120, th: (i + j) % 2 ? THEMES.city : THEMES.tower })));
+  // 街（右側）：曲がった道ぞいの家
+  buildTown();
+  // ビル街（街の奥）と北と南のビル（位置も大きさもばらばら）
+  townSeed = 777;
+  const towers = (x, z) => {
+    const w = 260 + seeded() * 190, d = 260 + seeded() * 150;
+    if (!onRoad(x, z, w / 2 + 120, d / 2 + 120)) buildings.push({ x, z, w, d, h: 340 + seeded() * 760, th: [THEMES.city, THEMES.tower, THEMES.brick][Math.floor(seeded() * 3)] });
+  };
+  [6500, 7300, 7950].forEach(x => { for (let z = -6500; z <= 6500; z += 1150 + seeded() * 500) towers(x + seeded() * 260 - 130, z); });
+  [-6450, 6450].forEach(z => { for (let x = 700; x <= 5600; x += 750 + seeded() * 650) towers(x, z + seeded() * 240 - 120); });
   // 荒野（左側）：岩・枯れ木・サボテン
   const scatter = (n, kind, w, h) => {
     for (let i = 0; i < n; i++) {
@@ -729,9 +801,8 @@ function drawGround(fov, cx, hz) {
       fillPoly3D([[x0, 0, z], [x1, 0, z], [x1, 0, Math.min(z1, z + 2500)], [x0, 0, Math.min(z1, z + 2500)]], color, fov, cx, hz);
   };
   flat(-L, 0, -L, L, '#d2a85f');
-  flat(0, L, -L, L, '#8d9296');
-  [1400, 2500, 3600, 4700, 5800, 6700, 7500].forEach(x => flat(x - 110, x + 110, -L, L, '#43474b'));
-  [-5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200].forEach(z => flat(150, L, z - 100, z + 100, '#43474b'));
+  flat(0, L, -L, L, '#86ad62');
+  flat(6150, L, -L, L, '#9a9da1'); // ビル街は舗装
   const near = (x, z, m) => Math.hypot(x - player.x, z - player.z) < m && toCam(x, 0, z).rz > -300;
   const oval = (x, z, rx, rz, color) => {
     const pts = [];
@@ -751,14 +822,31 @@ function drawGround(fov, cx, hz) {
     }
   });
   ponds.forEach(([x, z]) => { oval(x, z, 440, 350, '#6fae4a'); oval(x, z, 320, 240, '#2e86c1'); oval(x - 60, z - 30, 150, 90, '#5dade2'); });
-  // 街：公園の芝生・歩道・道路の白線・横断歩道
-  flat(60, 520, -5600, 5600, '#5da648');
-  [1400, 2500, 3600, 4700, 5800].forEach(x => {
-    [-1, 1].forEach(k => flat(x + (k < 0 ? -170 : 110), x + (k < 0 ? -110 : 170), -5800, 5800, '#b9b7b0'));
-    for (let z = Math.floor((player.z - 1300) / 220) * 220; z < player.z + 1300; z += 220) if (near(x, z, 1400)) flat(x - 5, x + 5, z, z + 110, '#f1c40f');
-    [-5200, -3900, -2600, -1300, 0, 1300, 2600, 3900, 5200].forEach(z => {
-      if (near(x, z, 1100)) [-1, 1].forEach(k => { for (let i = -80; i <= 65; i += 36) flat(x + i, x + i + 18, z + k * 150 - 35, z + k * 150 + 35, '#dfe4ea'); });
-    });
+  // 街：芝生の濃淡、庭、曲がった道と歩道
+  for (let i = 0; i < 80; i++) {
+    const x = 200 + (i * 1373) % 5900, z = (i * 2741) % 12800 - 6400;
+    if (near(x, z, 3600)) oval(x, z, 240 + i % 5 * 55, 170 + i % 3 * 55, i % 3 ? 'rgba(40,110,30,0.2)' : 'rgba(225,240,140,0.22)');
+  }
+  houses.forEach((h, i) => { if (near(h.x, h.z, 3200)) flat(h.x - HOUSE_W / 2 - 90, h.x + HOUSE_W / 2 + 90, h.z - HOUSE_D / 2 - 90, h.z + HOUSE_D / 2 + 90, i % 3 ? '#b5a57c' : '#a9b86f'); });
+  const roadStrip = (half, color) => townRoads.forEach(r => {
+    for (let i = 0; i < r.length - 1; i++) {
+      const [ax, az] = r[i], [bx, bz] = r[i + 1];
+      if (Math.hypot(ax - player.x, az - player.z) > 5200) continue;
+      const len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len, ox = -uz * half, oz = ux * half;
+      const sx = ax - ux * 25, sz = az - uz * 25, ex = bx + ux * 25, ez = bz + uz * 25; // 少し重ねてすき間をなくす
+      fillPoly3D([[sx + ox, 0, sz + oz], [ex + ox, 0, ez + oz], [ex - ox, 0, ez - oz], [sx - ox, 0, sz - oz]], color, fov, cx, hz);
+    }
+  });
+  roadStrip(160, '#cbc4b2');
+  roadStrip(105, '#55595e');
+  townRoads.forEach(r => {
+    for (let i = 0; i < r.length - 1; i++) {
+      const [ax, az] = r[i], [bx, bz] = r[i + 1];
+      if (!near(ax, az, 1600)) continue;
+      const len = Math.hypot(bx - ax, bz - az) || 1, ox = -(bz - az) / len * 5, oz = (bx - ax) / len * 5;
+      const mx = ax + (bx - ax) * 0.5, mz = az + (bz - az) * 0.5;
+      fillPoly3D([[ax + ox, 0, az + oz], [mx + ox, 0, mz + oz], [mx - ox, 0, mz - oz], [ax - ox, 0, az - oz]], '#f1d24a', fov, cx, hz);
+    }
   });
   if (near(3050, 0, 4000)) { flat(2670, 3430, -1200, -100, '#d8cfc0'); flat(2670, 3430, 100, 1200, '#d8cfc0'); }
   if (near(1950, 3250, 3500)) flat(1560, 2340, 2950, 3400, '#5d6366');
@@ -774,9 +862,9 @@ function drawGround(fov, cx, hz) {
     for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) {
       const a = gx + i, b = gz + j, h = Math.abs((a * 73856093) ^ (b * 19349663)) % 97;
       const x = a * 260 + h * 2, z = b * 260 + (h * 7) % 230;
-      if (x > -60 || h % 2 || toCam(x, 0, z).rz < 20) continue;
-      if (h % 3) [-12, 0, 12].forEach(o => fillPoly3D([[x + o - 5, 0, z], [x + o + 5, 0, z], [x + o * 1.8, 20 + h % 14, z]], h % 5 ? '#8f8a3a' : '#a9772f', fov, cx, hz));
-      else oval(x, z, 14 + h % 9, 10 + h % 7, '#8a6f4a');
+      if ((x > -60 && (x > 6000 || onRoad(x, z, 190, 190))) || h % 2 || toCam(x, 0, z).rz < 20) continue;
+      if (h % 3) [-12, 0, 12].forEach(o => fillPoly3D([[x + o - 5, 0, z], [x + o + 5, 0, z], [x + o * 1.8, 20 + h % 14, z]], x > 0 ? (h % 5 ? '#4f8f3a' : '#f2e05a') : h % 5 ? '#8f8a3a' : '#a9772f', fov, cx, hz));
+      else if (x < 0) oval(x, z, 14 + h % 9, 10 + h % 7, '#8a6f4a');
     }
   }
   houses.forEach(h => {
@@ -933,17 +1021,59 @@ const PROPS = {
     one(0, b.color);
     if (b.top) one(130, b.top);
   },
-  car(b, box) {
+  car(b, box, poly) {
     const long = b.d > b.w, L = long ? b.d : b.w, W = long ? b.w : b.d;
-    const at = (u, v) => long ? [v, u] : [u, v], size = (l, w) => long ? [w, l] : [l, w];
-    const part = (u, v, y, l, h, w, c, s, t) => { const [x, z] = at(u, v), [sw, sd] = size(l, w); box(x, y, z, sw, h, sd, c, s, t); };
-    const wheels = near => [-0.3, 0.3].forEach(k => {
-      const sign = (long ? player.x - b.x : player.z - b.z) > 0 ? 1 : -1;
-      part(L * k, (near ? sign : -sign) * W * 0.48, 0, 34, 30, 14, '#17181a', '#0d0e0f', '#2b2d30');
+    const dir = Math.floor(Math.abs(b.x + b.z)) % 2 ? 1 : -1; // 車の向き
+    const pu = long ? player.z - b.z : (player.x - b.x), pv = long ? player.x - b.x : player.z - b.z, eye = player.eyeY;
+    const P = (u, y, v) => long ? [v, y, u * dir] : [u * dir, y, v];
+    const quad = (pts, c, line = 'rgba(0,0,0,0.45)') => poly(pts.map(p => P(...p)), c, line);
+    const face = (pts, shade) => { quad(pts, b.color); if (shade) quad(pts, shade); };
+    // 横から見た形を、幅の方向にのばして立体にする（見える面だけ描く）
+    const prism = (shape, hw, paint) => {
+      shape.forEach(([u0, y0], i) => {
+        const [u1, y1] = shape[(i + 1) % shape.length];
+        const nu = y1 - y0, ny = u0 - u1;
+        if ((pu * dir - u0 * L) * nu / L + (eye - y0) * ny / L <= 0) return;
+        paint([[u0 * L, y0, -hw], [u1 * L, y1, -hw], [u1 * L, y1, hw], [u0 * L, y0, hw]], i, ny);
+      });
+      [-1, 1].forEach(k => { if (pv * k > hw) face(shape.map(([u, y]) => [u * L, y, k * hw]), 'rgba(0,0,0,0.22)'); });
+    };
+    const disc = (u, y, v, r, c) => quad(Array.from({ length: 10 }, (_, i) => [u + Math.cos(i / 5 * Math.PI) * r, y + Math.sin(i / 5 * Math.PI) * r, v]), c);
+    const wheels = beyond => [-1, 1].forEach(k => {
+      if ((pv * k > W / 2) !== beyond) return;
+      [-0.31, 0.31].forEach(u => {
+        const v = k * (W / 2 + 2);
+        if (beyond) disc(u * L, 22, v - k, 25, '#151617'); // タイヤまわりの黒いくぼみ
+        disc(u * L, 20, v, 20, '#222427'); disc(u * L, 20, v + k, 11, b.rust ? '#8a6a52' : '#cfd6dc'); disc(u * L, 20, v + k * 1.5, 4, '#6b7378');
+      });
     });
     wheels(false);
-    part(0, 0, 16, L, 30, W, b.color, 'rgba(0,0,0,0.55)', b.color);
-    part(-L * 0.08, 0, 46, L * 0.5, 28, W * 0.9, b.rust ? '#3b3a36' : '#9fd3ff', b.rust ? '#2c2b28' : '#6fa8d6', b.color);
+    // 下の車体
+    prism([[-0.5, 18], [0.47, 18], [0.5, 30], [0.485, 42], [0.22, 50], [-0.46, 50], [-0.5, 44]], W / 2,
+      (pts, i, ny) => face(pts, ny > 0 ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.1)'));
+    // 屋根と窓
+    const glass = b.rust ? '#3b3a36' : '#8fc6ee';
+    const cab = [[-0.36, 50], [0.22, 50], [0.07, 80], [-0.24, 80]], cw = W / 2 - 5;
+    prism(cab, cw, (pts, i) => {
+      if (i === 2) return face(pts, 'rgba(255,255,255,0.2)');
+      face(pts);
+      const [a, bb, c, d] = pts, mix = (p, q, t) => p.map((n, j) => n + (q[j] - n) * t);
+      quad([mix(a, d, 0.08), mix(bb, c, 0.08), mix(c, bb, 0.08), mix(d, a, 0.08)], glass);
+    });
+    [-1, 1].forEach(k => {
+      if (pv * k <= cw) return;
+      const v = k * (cw + 0.5), win = pts => quad(pts.map(([u, y]) => [u * L, y, v]), glass);
+      win([[-0.31, 54], [-0.09, 54], [-0.09, 75], [-0.22, 75]]);
+      win([[-0.05, 54], [0.16, 54], [0.055, 75], [-0.05, 75]]);
+      quad([[-0.07 * L, 24, k * (W / 2 + 0.5)], [-0.065 * L, 24, k * (W / 2 + 0.5)], [-0.065 * L, 49, k * (W / 2 + 0.5)], [-0.07 * L, 49, k * (W / 2 + 0.5)]], 'rgba(0,0,0,0.5)', null); // ドアの線
+    });
+    // ライトとナンバー
+    [[1, b.rust ? '#6f6a5c' : '#fff6c2'], [-1, b.rust ? '#5a3a32' : '#ff3b30']].forEach(([end, c]) => {
+      if (pu * dir * end <= L / 2) return;
+      const u = end * (L / 2 + 0.5);
+      [-1, 1].forEach(k => quad([[u, 31, k * W * 0.22], [u, 31, k * W * 0.43], [u, 40, k * W * 0.43], [u, 40, k * W * 0.22]], c));
+      quad([[u, 24, -12], [u, 24, 12], [u, 33, 12], [u, 33, -12]], '#eef1f3');
+    });
     wheels(true);
   },
   lamp(b, box) {
@@ -1375,7 +1505,7 @@ function teamAI(en) {
   if (--en.aiT <= 0) { en.aiT = 30 + Math.random() * 40; en.strafe *= Math.random() < 0.5 ? -1 : 1; }
   const f = best > 450 ? 2 : best < 200 ? -1.5 : 0, side = (en.team === 'red' && !online ? 3.8 : 2.2) * en.strafe;
   move1(Math.sin(ang) * f + Math.cos(ang) * side, Math.cos(ang) * f - Math.sin(ang) * side);
-  if (--en.shootT > 0 || smokeTimer > 0 || gameOver) return;
+  if (--en.shootT > 0 || gameOver) return;
   const red = en.team === 'red' && !online;
   en.shootT = red ? 18 + Math.random() * 18 : 35 + Math.random() * 30; en.muzzle = 8;
   const hit = Math.random() < (red ? Math.max(0.45, 0.9 - best / 2800) : Math.max(0.3, 0.75 - best / 2500));
@@ -1843,7 +1973,7 @@ function initGame() {
   medkits = healCast = kills = 0; shake = hitMark = streak = streakT = bannerT = 0; popups.length = rings.length = 0; totalSpawned = TOTAL_ENEMIES; hurtT = 0;
   drop = shield = 0; player.eyeY = 110; owned = [true, true, true, false]; brMode = false; score = shownScore = feverT = freeze = 0; hp = 100; ammo = WEAPONS[0].maxAmmo;
   player.x = player.z = player.angle = player.pitch = 0;
-  reloadT = shootCd = smokeTimer = 0; isMouseDown = false;
+  reloadT = shootCd = 0; isMouseDown = false;
   WEAPONS.forEach((w, i) => mags[i] = w.maxAmmo);
   move.up = move.down = move.left = move.right = false;
   stormRadius = 3500; stormTick = 0;
@@ -1901,14 +2031,6 @@ function startHeal() {
   medkits--; isZoomed = false; isMouseDown = false; healCast = HEAL_DURATION;
   healCastEl.style.display = 'block'; updateUI();
 }
-function useFlash() {
-  if (online) return showHit('オンラインでは使えません', '#ccc');
-  if (isPaused || healCast > 0 || respawnT > 0) return;
-  const f = document.getElementById('flash-overlay');
-  f.style.opacity = '0.7'; setTimeout(() => f.style.opacity = '0', 150);
-  enemies.forEach(en => { if (en.team !== 'blue') en.blind = 240; });
-}
-function useSmoke() { if (!online && !isPaused && healCast <= 0 && respawnT <= 0) smokeTimer = 360; }
 function reload() {
   const max = maxAmmoOf(currentWep);
   if (isReloading || ammo === max || isPaused || healCast > 0) return;
@@ -1919,15 +2041,13 @@ function reload() {
 }
 
 document.getElementById('btn-heal').addEventListener('pointerdown', e => { e.stopPropagation(); startHeal(); });
-document.getElementById('btn-flash').addEventListener('pointerdown', e => { e.stopPropagation(); useFlash(); });
-document.getElementById('btn-smoke').addEventListener('pointerdown', e => { e.stopPropagation(); useSmoke(); });
 document.getElementById('btn-reload').addEventListener('pointerdown', e => { e.stopPropagation(); reload(); });
 
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (!started && e.key === 'Escape') {
     if (e.repeat || loading) return;
-    const open = ['online-panel', 'settings-panel', 'shop-panel'].find(id => document.getElementById(id).style.display === 'flex');
+    const open = ['online-panel', 'settings-panel', 'shop-panel', 'locker-panel'].find(id => document.getElementById(id).style.display === 'flex');
     if (open) document.getElementById(open).style.display = 'none';
     else avatarMenu.style.display = avatarMenu.style.display === 'flex' ? 'none' : 'flex';
     return;
@@ -1944,7 +2064,7 @@ window.addEventListener('keydown', e => {
   if (k === 's' || e.key === 'ArrowDown') move.down = true;
   if (k === 'a' || e.key === 'ArrowLeft') move.left = true;
   if (k === 'd' || e.key === 'ArrowRight') move.right = true;
-  if (k === 'r') reload(); if (k === 'e') useSmoke(); if (k === 'q') useFlash(); if (k === 'h') startHeal();
+  if (k === 'r') reload(); if (k === 'h') startHeal();
 });
 window.addEventListener('keyup', e => {
   const k = e.key.toLowerCase();
@@ -2101,7 +2221,7 @@ dragLook(canvas);
   () => { if (healCast <= 0) { isMouseDown = true; fireWeapon(); } }, () => { isMouseDown = false; }));
 const tap = (n, fn) => document.getElementById(n).addEventListener('pointerdown', e => { e.preventDefault(); if (started && !isPaused && !gameOver) fn(); });
 tap('t-aim', () => { if (healCast <= 0) isZoomed = !isZoomed; });
-tap('t-jump', jump); tap('t-dash', () => sprint = !sprint); tap('t-reload', reload); tap('t-heal', startHeal); tap('t-flash', useFlash); tap('t-smoke', useSmoke);
+tap('t-jump', jump); tap('t-dash', () => sprint = !sprint); tap('t-reload', reload); tap('t-heal', startHeal);
 setInterval(() => {
   if (!touchMode) return;
   document.getElementById('t-aim').classList.toggle('on', isZoomed);
@@ -2574,6 +2694,26 @@ function renderShop() {
   fill('gun-list', GUNS, 'guns', 'gun', g => g.def.name, g => `${g.info}（胴${g.def.body}・頭${g.def.head}・弾${g.def.maxAmmo}）`);
   fill('color-list', GUN_COLORS, 'colors', 'color', g => g.name, g => (g.price ? '見た目だけ変わる' : '最初の色'));
 }
+// ロッカー：持っているものを装備する（中央のキャラを見ながら選べる）
+const lockerPanel = document.getElementById('locker-panel');
+function renderLocker() {
+  const fill = (listId, items, have, equipped, name) => {
+    const list = document.getElementById(listId);
+    list.textContent = '';
+    items.filter(it => save[have].includes(it.id)).forEach(it => {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (save[equipped] === it.id ? ' active' : '');
+      btn.textContent = name(it);
+      btn.addEventListener('click', () => { save[equipped] = it.id; storeSave(); applyLoadout(); renderProfile(); renderLocker(); });
+      list.appendChild(btn);
+    });
+  };
+  fill('my-guns', GUNS, 'guns', 'gun', g => g.def.name);
+  fill('my-colors', GUN_COLORS, 'colors', 'color', g => g.name);
+}
+document.getElementById('locker-btn').addEventListener('click', () => { renderLocker(); renderProfile(); lockerPanel.style.display = 'flex'; });
+document.getElementById('locker-close').addEventListener('click', () => lockerPanel.style.display = 'none');
+document.getElementById('play-btn').addEventListener('click', () => lockerPanel.style.display = 'none');
 const shopPanel = document.getElementById('shop-panel');
 document.getElementById('shop-btn').addEventListener('click', () => { buying = ''; renderShop(); shopPanel.style.display = 'flex'; });
 document.getElementById('shop-close').addEventListener('click', () => shopPanel.style.display = 'none');
@@ -3283,7 +3423,6 @@ function loop(now = performance.now()) {
 
   if (recoil > 0) recoil *= 0.8;
   if (muzzle > 0) muzzle--;
-  if (smokeTimer > 0) smokeTimer--;
   if (dmgFlash > 0) dmgFlash -= 0.03;
   if (healFlash > 0) healFlash -= 0.025;
 
@@ -3392,7 +3531,7 @@ function loop(now = performance.now()) {
         if (blk) { en.moveAng += (Math.random() * 1.6 + 0.9) * en.strafe; en.aiT = 20; }
       }
 
-      if (see && smokeTimer <= 0 && --en.shootT <= 0) {
+      if (see && --en.shootT <= 0) {
         en.shootT = 52 + Math.random() * 45; en.muzzle = 8;
         const hit = Math.random() < Math.max(0.42, 0.92 - d / 3200); // 近いほど当たる
         if (en.vis) tracers.push({ x1: en.gx || en.sx, y1: en.gy || (en.ty + en.by) / 2, x2: cx + (Math.random() - 0.5) * (hit ? 90 : 700), y2: cy + (Math.random() - 0.5) * (hit ? 90 : 400), col: '#ff4655', life: 8 });
@@ -3461,7 +3600,6 @@ function loop(now = performance.now()) {
     ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, p.size || 6, p.size || 6);
     if (--p.life <= 0) particles.splice(i, 1);
   }
-  if (smokeTimer > 0) { ctx.fillStyle = 'rgba(142, 68, 173, 0.78)'; ctx.beginPath(); ctx.arc(cx, cy, 230, 0, Math.PI * 2); ctx.fill(); }
 
   if (inStorm) {
     ctx.fillStyle = 'rgba(142, 68, 173, 0.28)';
