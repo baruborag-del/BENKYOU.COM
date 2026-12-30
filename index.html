@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>ぴこらびゅドットコム</title>
-<meta name="description" content="ぴこらびゅドットコム">
+<title>3D VALORANT風 バトロワ FPS（大きな街版）</title>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87ceeb; font-family: sans-serif; user-select: none; cursor: crosshair; }
   canvas { display: block; width: 100vw; height: 100vh; }
@@ -372,6 +371,7 @@
     <div class="sp-head"><div><div class="lk-sub">アイテムショップ</div><div id="shop-date"></div></div><div id="wallet"></div></div>
     <div class="sp-body">
       <div class="sp-lists">
+        <h3>キャラクター</h3><div id="shop-skins" class="tiles"></div>
         <h3>武器</h3><div id="gun-list" class="tiles"></div>
         <h3>銃の色</h3><div id="color-list" class="tiles"></div>
       </div>
@@ -539,7 +539,13 @@ function buildMap() {
 }
 buildMap();
 
+// ===== バトロワの島（海岸線は角の丸い四角＋でこぼこ） =====
+function coast(a) {
+  return 8050 / Math.pow(Math.cos(a) ** 4 + Math.sin(a) ** 4, 0.25) * (1 + 0.025 * Math.sin(a * 5 + 1) + 0.015 * Math.sin(a * 11));
+}
+const onSea = (x, z, m = 0) => brMode && !brIsland && Math.hypot(x, z) > coast(Math.atan2(z, x)) - m;
 function hitBld(x, z, m = 40) {
+  if (onSea(x, z, m)) return true;
   if (Math.abs(x) > MAP_LIMIT - m || Math.abs(z) > MAP_LIMIT - m) return true;
   return (grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) || []).some(b => Math.abs(x - b.x) < b.w * 0.5 + m && Math.abs(z - b.z) < b.d * 0.5 + m);
 }
@@ -656,8 +662,11 @@ function updateLoadout() {
 }
 
 const HOUSE_W = 580, HOUSE_D = 500, WALL_H = 175, ROOF_H = 130;
-const WALL_COLORS = ['#e3d1ab', '#a9c6d6', '#d99a91', '#b4cda0', '#e6e2da', '#c9b2d6'];
-const ROOF_COLORS = ['#9c3f32', '#3f5873', '#5b4636', '#3f6b4a'];
+const WALL_COLORS = ['#cdbc97', '#b9ab90', '#dccaa3', '#a89d89', '#cbb083', '#c3ad8e'];
+const ROOF_COLORS = ['#b4533a', '#98402f', '#c2663d', '#6d5b52'];
+// ダムの下の町：ダムは東側の弓なりの壁、町の中を水路が通る
+const damX = z => 7100 - 1300 * (z / 5600) ** 2;
+const canalX = z => 2300 + 220 * Math.sin(z / 1300);
 
 // 壁は短く区切る（描く順番がくずれないように）
 function addWall(x, z, len, alongX, color, house) {
@@ -670,7 +679,7 @@ function addWall(x, z, len, alongX, color, house) {
 
 function addHouse(x, z, color, roof) {
   const hw = HOUSE_W / 2, hd = HOUSE_D / 2, door = 190, side = (HOUSE_W - door) / 2;
-  const house = { x, z, roof, color };
+  const house = { x, z, roof, color, up: Math.abs(Math.round(x + z)) % 3 ? 135 : 0 }; // up = 2階の高さ
   houses.push(house);
   [-1, 1].forEach(d => { // 前と後ろに出入口
     [-1, 1].forEach(e => {
@@ -697,9 +706,26 @@ function addHouse(x, z, color, roof) {
 function drawRoof(h, fov, cx, cy) {
   const far = Math.hypot(h.x - player.x, h.z - player.z) > HOUSE_LOD;
   if (far) drawBox(h.x, 0, h.z, HOUSE_W, WALL_H, HOUSE_D, 0, { f: h.color, s: h.color, t: h.color, st: '#5a4a3a' }, fov, cx, cy);
-  const hw = HOUSE_W / 2 + 35, hd = HOUSE_D / 2 + 35, y = WALL_H, top = WALL_H + ROOF_H;
+  const hw = HOUSE_W / 2 + 35, hd = HOUSE_D / 2 + 35, y = WALL_H + h.up, top = y + ROOF_H;
   const x0 = h.x - hw, x1 = h.x + hw, z0 = h.z - hd, z1 = h.z + hd;
   const poly = (pts, c) => fillPoly3D(pts, c, fov, cx, cy, 'rgba(0,0,0,0.45)');
+  if (h.up) { // 2階（石の壁と窓、木の張り）
+    drawBox(h.x, WALL_H, h.z, HOUSE_W, h.up, HOUSE_D, 0, { f: h.color, s: h.color, t: h.color, st: '#5a4a3a' }, fov, cx, cy);
+    const face = (p, len) => { // p(u, y) = 壁の上の点
+      const q = (u0, u1, y0, y1, c) => fillPoly3D([p(u0, y0), p(u1, y0), p(u1, y1), p(u0, y1)], c, fov, cx, cy);
+      q(0, 1, WALL_H, WALL_H + 9, '#6b4a2b'); q(0, 1, y - 9, y, '#6b4a2b');
+      if (far) return;
+      (len > 540 ? [0.12, 0.42, 0.72] : [0.18, 0.62]).forEach(u => {
+        q(u - 0.015, u + 0.185, WALL_H + 34, WALL_H + 112, '#efe6d2'); q(u, u + 0.17, WALL_H + 40, WALL_H + 106, '#33536b');
+        q(u + 0.08, u + 0.092, WALL_H + 40, WALL_H + 106, '#efe6d2'); q(u - 0.04, u - 0.015, WALL_H + 34, WALL_H + 112, '#4f6b4a'); q(u + 0.185, u + 0.21, WALL_H + 34, WALL_H + 112, '#4f6b4a');
+      });
+    };
+    const ax = h.x - HOUSE_W / 2, az = h.z - HOUSE_D / 2;
+    if (player.z < az) face((u, yy) => [ax + HOUSE_W * u, yy, az - 1], HOUSE_W);
+    if (player.z > az + HOUSE_D) face((u, yy) => [ax + HOUSE_W * u, yy, az + HOUSE_D + 1], HOUSE_W);
+    if (player.x < ax) face((u, yy) => [ax - 1, yy, az + HOUSE_D * u], HOUSE_D);
+    if (player.x > ax + HOUSE_W) face((u, yy) => [ax + HOUSE_W + 1, yy, az + HOUSE_D * u], HOUSE_D);
+  }
   const gable = (x, sign) => { if ((player.x - x) * sign > 0) poly([[x - sign * 35, y, z0 + 35], [x - sign * 35, y, z1 - 35], [x - sign * 35, top - 18, h.z]], '#cdbb98'); };
   gable(x0, -1); gable(x1, 1);
   const k = ROOF_H / hd;
@@ -749,21 +775,22 @@ let townSeed = 1;
 const seeded = () => (townSeed = townSeed * 16807 % 2147483647) / 2147483647; // 毎回同じ街になる乱数
 function buildTown() {
   townSeed = 20261228;
-  const fits = (x, z) => x > 450 && x < 5850 && Math.abs(z) < 5700 && !areaAt(x, z) &&
+  const fits = (x, z) => x > 450 && x < Math.min(5850, damX(z) - 650) && Math.abs(z) < 5700 && !areaAt(x, z) &&
+    Math.abs(x - canalX(z)) > HOUSE_W / 2 + 190 &&
     !(x > 3500 && x < 4850 && z > -5300 && z < -2550) && !(x > 1350 && x < 2550 && z > 2750 && z < 3800) &&
-    !onRoad(x, z, HOUSE_W / 2 + 125, HOUSE_D / 2 + 125) &&
-    !houses.some(h => Math.abs(h.x - x) < HOUSE_W + 190 && Math.abs(h.z - z) < HOUSE_D + 210);
+    !onRoad(x, z, HOUSE_W / 2 + 115, HOUSE_D / 2 + 115) &&
+    !houses.some(h => Math.abs(h.x - x) < HOUSE_W + 80 && Math.abs(h.z - z) < HOUSE_D + 100);
   const add = (x, z) => addHouse(x, z, WALL_COLORS[Math.floor(seeded() * 6)], ROOF_COLORS[Math.floor(seeded() * 4)]);
   // ご近所のかたまりをあちこちに作る
-  for (let i = 0; i < 700 && houses.length < 40; i++) {
+  for (let i = 0; i < 2600 && houses.length < 58; i++) {
     const r = townRoads[Math.floor(seeded() * townRoads.length)], n = 1 + Math.floor(seeded() * (r.length - 2));
     const [ax, az] = r[n - 1], [bx, bz] = r[n + 1], len = Math.hypot(bx - ax, bz - az) || 1;
-    const side = seeded() < 0.5 ? -1 : 1, off = 480 + seeded() * 200;
+    const side = seeded() < 0.5 ? -1 : 1, off = 430 + seeded() * 170;
     const x = r[n][0] - (bz - az) / len * off * side, z = r[n][1] + (bx - ax) / len * off * side;
     if (!fits(x, z)) continue;
     add(x, z);
-    for (let k = 0, extra = Math.floor(seeded() * 3); k < 8 && extra > 0 && houses.length < 40; k++) {
-      const a = seeded() * Math.PI * 2, nx = x + Math.cos(a) * (790 + seeded() * 120), nz = z + Math.sin(a) * (730 + seeded() * 120);
+    for (let k = 0, extra = Math.floor(seeded() * 3); k < 8 && extra > 0 && houses.length < 58; k++) {
+      const a = seeded() * Math.PI * 2, nx = x + Math.cos(a) * (690 + seeded() * 100), nz = z + Math.sin(a) * (620 + seeded() * 100);
       if (fits(nx, nz)) { add(nx, nz); extra--; }
     }
   }
@@ -778,7 +805,8 @@ function decorateCity() {
     const [ax, az] = r[i - 1], [bx, bz] = r[i + 1], len = Math.hypot(bx - ax, bz - az) || 1;
     const nx = -(bz - az) / len, nz = (bx - ax) / len, side = i % 2 ? 1 : -1;
     if (i % 4 === 0) prop(x + nx * 190 * side, z + nz * 190 * side, 'lamp', 14, 14, 230);
-    if (i % 7 === 3) prop(x + nx * 75 * side, z + nz * 75 * side, 'car', ...(Math.abs(bz - az) > Math.abs(bx - ax) ? [78, 170] : [170, 78]), 75, { color: pick(CAR_COLORS) });
+    if (Math.abs(x - canalX(z)) < 200) [-1, 1].forEach(k => prop(x + nx * 175 * k, z + nz * 175 * k, 'post', 46, 46, 75)); // 橋の柱
+    else if (i % 7 === 3 && free(x + nx * 190 * side, z + nz * 190 * side, 40)) prop(x + nx * 190 * side, z + nz * 190 * side, 'stall', 170, 110, 130, { color: ['#c0392b', '#2e86ab', '#d9912b'][i % 3] });
   }));
   // 家のまわり：庭の木、生け垣、物置
   houses.forEach(h => {
@@ -791,10 +819,18 @@ function decorateCity() {
       else if (r < 0.8) prop(x, z, 'barrel', 40, 40, 55, { color: '#4b7f52' });
     }));
   });
+  // 洗濯物と植木鉢
+  houses.forEach((h, i) => {
+    const x = h.x + HOUSE_W / 2 + 70;
+    if (i % 2 === 0 && free(x, h.z, 10)) prop(x, h.z, 'laundry', 16, 330, 190);
+    [-1, 1].forEach(k => { const px = h.x + k * 135, pz = h.z + (i % 2 ? 1 : -1) * (HOUSE_D / 2 + 32); if (!hitBld(px, pz, 10)) prop(px, pz, 'pot', 30, 30, 40); });
+  });
+  // 水路にせり出すクレーン
+  [-900, 3900].forEach(z => prop(canalX(z) - 330, z, 'crane', 70, 70, 620, { cull: 9000 }));
   // 空き地は小さな林や公園にする
   for (let i = 0, groves = 0; i < 500 && groves < 34; i++) {
     const x = 350 + seeded() * 5500, z = seeded() * 11400 - 5700;
-    if (areaAt(x, z) || !free(x, z, 270)) continue;
+    if (areaAt(x, z) || x > damX(z) - 600 || Math.abs(x - canalX(z)) < 450 || !free(x, z, 270)) continue;
     groves++;
     for (let k = 0; k < 5; k++) {
       const tx = x + seeded() * 360 - 180, tz = z + seeded() * 360 - 180;
@@ -843,8 +879,8 @@ function decorateWasteland() {
 
 // 名所：[名前, x, z, 半径]
 const AREAS = [
-  ['🏯 砦', -3200, -2550, 700], ['🌾 牧場', -3700, 2100, 800], ['📦 コンテナ置き場', 4150, -3900, 750],
-  ['🕰 時計塔広場', 3050, 0, 750], ['⛽ ガソリンスタンド', 1950, 3250, 520], ['🏝 オアシス', -2300, -3600, 600], ['🏝 オアシス', -4400, 900, 600],
+  ['🏯 砦', -3200, -2550, 700], ['🌾 牧場', -3700, 2100, 800], ['🏗 工事現場', 4150, -3900, 750],
+  ['🕰 時計塔広場', 3050, 0, 750], ['🛒 市場', 1950, 3250, 520], ['🌊 ダム', 6750, 0, 750], ['🏝 オアシス', -2300, -3600, 600], ['🏝 オアシス', -4400, 900, 600],
   ['⛺ キャンプ', -1500, -1600, 450], ['⛺ キャンプ', -2600, 2900, 450], ['⛺ キャンプ', -4800, -3900, 450], ['⛺ キャンプ', -5200, 3600, 450],
   ['🏚 廃墟', -3300, -700, 500], ['🏚 廃墟', -1700, 4600, 500], ['🏚 廃墟', -3500, -5200, 500]
 ];
@@ -875,15 +911,15 @@ function landmarks() {
   prop(3050, -620, 'fountain', 190, 190, 110, { cull: 5000 });
   [-1, 1].forEach(k => [-1000, -420, 420, 1000].forEach(z => prop(3050 + k * 300, z, Math.abs(z) > 500 ? 'leaf' : 'bench', 40, Math.abs(z) > 500 ? 40 : 120, Math.abs(z) > 500 ? 220 : 45, { color: '#e17fa6' })));
   // ガソリンスタンド
-  big(1950, 3150, 'station', 90, 90, 230);
-  [-130, 130].forEach(x => prop(1950 + x, 3150, 'pump', 50, 80, 100));
-  big(1950, 3520, 'shop', 520, 190, 190);
-  // コンテナ置き場（すきまを走り回れる）
-  const cols = ['#c0392b', '#2471a3', '#1e8449', '#d68910', '#7d3c98'];
+  // 市場
+  big(1950, 3520, 'tower', 220, 220, 480);
+  [-260, 0, 260].forEach((x, i) => [3050, 3300].forEach((z, j) => prop(1950 + x, z, 'stall', 170, 110, 130, { color: ['#c0392b', '#2e86ab', '#d9912b'][(i + j) % 3] })));
+  // 工事現場（積んだ石とクレーン）
   [[-230, -1150], [200, -1150], [-60, -800], [-260, -450], [240, -500], [20, -150], [-240, 150], [230, 220], [-20, 520], [-250, 850], [220, 820]].forEach(([a, b], i) => {
     const x = 4150 + a, z = -3900 + b;
-    big(x, z, 'container', 270, 120, i % 3 ? 130 : 260, { color: cols[i % 5], top: i % 3 ? null : cols[(i + 2) % 5] });
+    big(x, z, 'blocks', 250, 120, i % 3 ? 120 : 220);
   });
+  prop(4580, -3900, 'crane', 70, 70, 720, { cull: 9000 });
 }
 // 名所の中に岩やサボテンを置かない
 const inLandmark = (x, z) => AREAS.slice(0, 2).some(a => Math.hypot(x - a[1], z - a[2]) < a[3] + 100);
@@ -893,14 +929,8 @@ function buildBattleMap() {
   buildings.length = houses.length = decor.length = 0;
   // 街（右側）：曲がった道ぞいの家
   buildTown();
-  // ビル街（街の奥）と北と南のビル（位置も大きさもばらばら）
-  townSeed = 777;
-  const towers = (x, z) => {
-    const w = 260 + seeded() * 190, d = 260 + seeded() * 150;
-    if (!onRoad(x, z, w / 2 + 120, d / 2 + 120)) buildings.push({ x, z, w, d, h: 340 + seeded() * 760, th: [THEMES.city, THEMES.tower, THEMES.brick][Math.floor(seeded() * 3)] });
-  };
-  [6500, 7300, 7950].forEach(x => { for (let z = -6500; z <= 6500; z += 1150 + seeded() * 500) towers(x + seeded() * 260 - 130, z); });
-  [-6450, 6450].forEach(z => { for (let x = 700; x <= 5600; x += 750 + seeded() * 650) towers(x, z + seeded() * 240 - 120); });
+  // 町の奥にそびえる弓なりのダム
+  for (let z = -5600, i = 0; z <= 5600; z += 520, i++) big(damX(z), z, 'dam', 420, 560, 1150, { cull: 20000, fall: i % 3 === 1 });
   // 荒野（左側）：岩・枯れ木・サボテン
   const scatter = (n, kind, w, h) => {
     for (let i = 0; i < n; i++) {
@@ -917,6 +947,8 @@ function buildBattleMap() {
   scatter(120, 'rock', 170, 140);
   scatter(75, 'tree', 36, 200);
   scatter(65, 'cactus', 30, 150);
+  // 海に出るものは消す
+  [buildings, decor].forEach(list => { for (let i = list.length - 1; i >= 0; i--) if (Math.hypot(list[i].x, list[i].z) > coast(Math.atan2(list[i].z, list[i].x)) - 260) list.splice(i, 1); });
   buildGrid();
 }
 
@@ -928,8 +960,7 @@ function drawGround(fov, cx, hz) {
       fillPoly3D([[x0, 0, z], [x1, 0, z], [x1, 0, Math.min(z1, z + 2500)], [x0, 0, Math.min(z1, z + 2500)]], color, fov, cx, hz);
   };
   flat(-L, 0, -L, L, '#d2a85f');
-  flat(0, L, -L, L, '#86ad62');
-  flat(6150, L, -L, L, '#9a9da1'); // ビル街は舗装
+  flat(0, L, -L, L, '#ab9f86'); // 町の地面は石
   const near = (x, z, m) => Math.hypot(x - player.x, z - player.z) < m && toCam(x, 0, z).rz > -300;
   const oval = (x, z, rx, rz, color) => {
     const pts = [];
@@ -949,12 +980,17 @@ function drawGround(fov, cx, hz) {
     }
   });
   ponds.forEach(([x, z]) => { oval(x, z, 440, 350, '#6fae4a'); oval(x, z, 320, 240, '#2e86c1'); oval(x - 60, z - 30, 150, 90, '#5dade2'); });
+  // ダム湖
+  for (let z = -5600; z < 5600; z += 560) fillPoly3D([[damX(z) + 150, 0, z - 20], [damX(z) + 1000, 0, z - 20], [damX(z + 560) + 1000, 0, z + 580], [damX(z + 560) + 150, 0, z + 580]], '#3f8fb8', fov, cx, hz);
   // 街：芝生の濃淡、庭、曲がった道と歩道
   for (let i = 0; i < 80; i++) {
     const x = 200 + (i * 1373) % 5900, z = (i * 2741) % 12800 - 6400;
-    if (near(x, z, 3600)) oval(x, z, 240 + i % 5 * 55, 170 + i % 3 * 55, i % 3 ? 'rgba(40,110,30,0.2)' : 'rgba(225,240,140,0.22)');
+    if (near(x, z, 3600) && x < damX(z) - 500) oval(x, z, 150 + i % 5 * 45, 110 + i % 3 * 45, i % 3 ? 'rgba(80,120,50,0.45)' : 'rgba(95,75,50,0.2)');
   }
-  houses.forEach((h, i) => { if (near(h.x, h.z, 3200)) flat(h.x - HOUSE_W / 2 - 90, h.x + HOUSE_W / 2 + 90, h.z - HOUSE_D / 2 - 90, h.z + HOUSE_D / 2 + 90, i % 3 ? '#b5a57c' : '#a9b86f'); });
+  houses.forEach((h, i) => { if (near(h.x, h.z, 3200)) flat(h.x - HOUSE_W / 2 - 75, h.x + HOUSE_W / 2 + 75, h.z - HOUSE_D / 2 - 75, h.z + HOUSE_D / 2 + 75, i % 3 ? '#9c917b' : '#b7ab90'); });
+  // 水路（道が上を通る所が橋）
+  const canal = (half, color) => { for (let z = -6000; z < 6000; z += 300) if (Math.abs(z - player.z) < 5200) fillPoly3D([[canalX(z) - half, 0, z], [canalX(z) + half, 0, z], [canalX(z + 300) + half, 0, z + 302], [canalX(z + 300) - half, 0, z + 302]], color, fov, cx, hz); };
+  canal(185, '#8b8474'); canal(140, '#2f7fa6'); canal(45, '#4f9fc2');
   const roadStrip = (half, color) => townRoads.forEach(r => {
     for (let i = 0; i < r.length - 1; i++) {
       const [ax, az] = r[i], [bx, bz] = r[i + 1];
@@ -964,19 +1000,24 @@ function drawGround(fov, cx, hz) {
       fillPoly3D([[sx + ox, 0, sz + oz], [ex + ox, 0, ez + oz], [ex - ox, 0, ez - oz], [sx - ox, 0, sz - oz]], color, fov, cx, hz);
     }
   });
-  roadStrip(160, '#cbc4b2');
-  roadStrip(105, '#55595e');
+  roadStrip(135, '#c2b8a2');
+  roadStrip(95, '#8b8478');
   townRoads.forEach(r => {
     for (let i = 0; i < r.length - 1; i++) {
       const [ax, az] = r[i], [bx, bz] = r[i + 1];
       if (!near(ax, az, 1600)) continue;
-      const len = Math.hypot(bx - ax, bz - az) || 1, ox = -(bz - az) / len * 5, oz = (bx - ax) / len * 5;
-      const mx = ax + (bx - ax) * 0.5, mz = az + (bz - az) * 0.5;
-      fillPoly3D([[ax + ox, 0, az + oz], [mx + ox, 0, mz + oz], [mx - ox, 0, mz - oz], [ax - ox, 0, az - oz]], '#f1d24a', fov, cx, hz);
+      if (liteMode) continue;
+      const len = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / len, uz = (bz - az) / len;
+      for (let k = 0; k < len; k += 45) for (let j = -2; j <= 2; j++) { // 石だたみ
+        const off = j * 36, along = k + (j & 1) * 22, x = ax + ux * along - uz * off, z = az + uz * along + ux * off;
+        if (!near(x, z, 1100)) continue;
+        const c = ['#9d9689', '#777064', '#a9a294'][Math.abs(Math.round(k / 45 + j * 2 + i)) % 3];
+        fillPoly3D([[x - 16, 0, z - 14], [x + 16, 0, z - 14], [x + 16, 0, z + 14], [x - 16, 0, z + 14]], c, fov, cx, hz);
+      }
     }
   });
-  if (near(3050, 0, 4000)) { flat(2670, 3430, -1200, -100, '#d8cfc0'); flat(2670, 3430, 100, 1200, '#d8cfc0'); }
-  if (near(1950, 3250, 3500)) flat(1560, 2340, 2950, 3400, '#5d6366');
+  if (near(3050, 0, 4000)) [[620, '#8f8673'], [590, '#d6ccb6'], [440, '#b5aa93'], [400, '#d6ccb6'], [230, '#a89c84'], [200, '#cfc4ad']].forEach(([r, c]) => oval(3050, 0, r, r * 1.35, c)); // 丸い広場
+  if (near(1950, 3250, 3500)) flat(1520, 2380, 2900, 3700, '#c9bda3');
   if (near(4150, -3900, 4500)) flat(3720, 4590, -5150, -2750, '#9c9488');
   if (near(-3200, -2550, 4500)) flat(-3680, -2720, -3030, -2070, '#b99b6b');
   if (near(-3700, 2100, 4500)) {
@@ -994,6 +1035,18 @@ function drawGround(fov, cx, hz) {
       else if (x < 0) oval(x, z, 14 + h % 9, 10 + h % 7, '#8a6f4a');
     }
   }
+  // まわりは海。砂浜と白い波で島にする
+  const ring = (in0, in1, color) => {
+    for (let i = 0; i < 72; i++) {
+      const a = i / 36 * Math.PI, b = (i + 1) / 36 * Math.PI;
+      const at = (t, d) => { const r = typeof d === 'number' ? coast(t) + d : d.r; return [Math.cos(t) * r, 0, Math.sin(t) * r]; };
+      fillPoly3D([at(a, in0), at(b, in0), at(b, in1), at(a, in1)], color, fov, cx, hz);
+    }
+  };
+  ring(-520, 0, '#e8d095');
+  ring(0, { r: 40000 }, hqMode ? '#2a6f9e' : '#2e8fc4');
+  ring(0, 70, '#eaf8ff');
+  ring(320 + Math.sin(performance.now() / 700) * 60, 420 + Math.sin(performance.now() / 700) * 60, '#7fc4e8');
   houses.forEach(h => {
     if (Math.hypot(h.x - player.x, h.z - player.z) < 2500) flat(h.x - HOUSE_W / 2, h.x + HOUSE_W / 2, h.z - HOUSE_D / 2, h.z + HOUSE_D / 2, '#a9774a');
     if (Math.hypot(h.x - player.x, h.z - player.z) < (liteMode ? 0 : 900)) {
@@ -1056,6 +1109,54 @@ function drawCeiling(h, fov, cx, hz) {
 
 // box(横ずれ, 高さ, 奥ずれ, 幅, 高さ, 奥行き, 色...) / poly(点, 色)
 const PROPS = {
+  dam(b, box, poly) {
+    box(0, 0, 0, b.w, b.h - 60, b.d, '#a7a493', '#8a887a', '#bdbaa8');
+    box(0, b.h - 60, 0, b.w + 60, 60, b.d, '#8f8c7d', '#77756a', '#c9c6b4'); // 上の通路
+    const x = -b.w / 2 - 2;
+    if (player.x > b.x + x) return;
+    box(-b.w / 2 - 35, 0, -b.d / 2 + 40, 70, b.h - 190, 80, '#98958a', '#807e72', '#b3b0a0'); // 支え
+    for (let y = 130; y < b.h - 100; y += 150) poly([[x, y, -b.d / 2], [x, y, b.d / 2], [x, y + 8, b.d / 2], [x, y + 8, -b.d / 2]], 'rgba(40,35,25,0.28)');
+    if (!b.fall) return;
+    const w = 150, top = b.h - 120, t = performance.now() / 2.2;
+    poly([[x - 3, top, -w], [x - 3, top, w], [x - 3, 0, w * 1.25], [x - 3, 0, -w * 1.25]], '#8fd0ee');
+    for (let i = 0; i < 12; i++) { // 流れ落ちる白いすじ
+      const y = top - ((t + i * 197) % (top - 90)), z = -w + (i * 89) % (w * 2 - 30);
+      poly([[x - 5, y, z], [x - 5, y, z + 24], [x - 5, y - 90, z + 24], [x - 5, y - 90, z]], 'rgba(255,255,255,0.75)');
+    }
+    box(-b.w / 2 - 40, 0, 0, 90, 26, w * 2.6, '#e8f8ff', '#cdeefa', '#ffffff'); // 水しぶき
+  },
+  blocks(b, box) {
+    for (let y = 0, i = 0; y < b.h - 1; y += b.h / 3, i++) box((i % 2) * 14 - 7, y, 0, b.w - i * 26, b.h / 3 - 3, b.d, ['#b5a88c', '#a89b80', '#c0b397'][i % 3], '#8c8069', '#cfc3a8');
+  },
+  post(b, box) { box(0, 0, 0, 46, 62, 46, '#a39a87', '#857d6c', '#bfb6a2'); box(0, 62, 0, 56, 14, 56, '#c3baa6', '#a39a87', '#d8d0bc'); },
+  pot(b, box) { box(0, 0, 0, 24, 24, 24, '#b9613a', '#9a4e2e', '#d07a4e'); box(0, 24, 0, 32, 18, 32, '#3f8a45', '#2f6b35', '#5cab5f'); },
+  stall(b, box, poly) {
+    box(0, 0, 0, b.w - 20, 55, b.d - 20, '#8a6440', '#6e4f32', '#a67c52');
+    [-1, 1].forEach(k => box(k * (b.w / 2 - 10), 0, 0, 10, 125, 10, '#5a4330'));
+    [-42, -5, 36].forEach((x, i) => box(x, 55, 0, 26, 18, 34, ['#e8a33d', '#c94f3d', '#7aab43'][i]));
+    const n = 6, w = b.w / n;
+    for (let i = 0; i < n; i++) { // しまもようの屋根
+      const x0 = -b.w / 2 + i * w, z = player.z > b.z ? 1 : -1;
+      poly([[x0, 150, -z * b.d / 2], [x0 + w, 150, -z * b.d / 2], [x0 + w, 118, z * (b.d / 2 + 18)], [x0, 118, z * (b.d / 2 + 18)]], i % 2 ? '#f3ead6' : b.color);
+    }
+  },
+  laundry(b, box, poly) {
+    [-1, 1].forEach(k => box(0, 0, k * b.d / 2, 10, 195, 10, '#5a4330'));
+    poly([[0, 186, -b.d / 2], [0, 186, b.d / 2], [0, 189, b.d / 2], [0, 189, -b.d / 2]], '#3b332a');
+    const sway = Math.sin(performance.now() / 500 + b.z) * 6;
+    ['#f4f1e8', '#c0564a', '#5b87b5', '#e8c15a'].forEach((c, i) => {
+      const z = -b.d / 2 + 30 + i * 74, low = 112 + (i % 2) * 24;
+      poly([[0, 186, z], [0, 186, z + 52], [sway, low, z + 52], [sway, low, z]], c, 'rgba(0,0,0,0.3)');
+    });
+  },
+  crane(b, box, poly) {
+    box(0, 0, 0, 120, 40, 120, '#7d776a', '#655f55', '#948e80');
+    box(0, 40, 0, 42, b.h - 40, 42, '#d9a02b', '#b07f1c', '#efbb4a');
+    box(190, b.h - 34, 0, 520, 34, 34, '#d9a02b', '#b07f1c', '#efbb4a');
+    box(-110, b.h - 80, 0, 80, 46, 50, '#5d5a52', '#49463f', '#77736a');
+    box(370, b.h - 260, 0, 5, 226, 5, '#2b2b2b');
+    box(370, b.h - 330, 0, 120, 70, 90, '#b5a88c', '#8c8069', '#cfc3a8');
+  },
   zshop(b, box) { box(0, 0, 0, b.w, 70, b.d, b.color, '#222a33', '#dfe6e9'); box(0, 70, 0, b.w * 0.7, 30, b.d * 0.7, '#ffe066', '#c9a227', '#fff3b0'); },
   grave(b, box, poly) {
     box(0, 0, 0, b.w + 16, 10, b.d + 16, '#4b5258', '#3a4045');
@@ -1110,7 +1211,8 @@ const PROPS = {
   },
   clock(b, box, poly) {
     box(0, 0, 0, 220, 70, 220, '#9a8f85', '#7b726a', '#b5aaa0');
-    box(0, 70, 0, 150, 470, 150, '#c96f4a', '#a4573a', '#d98560');
+    box(0, 70, 0, 150, 470, 150, '#c3b08a', '#a08f6e', '#d5c4a0');
+    [180, 300, 420].forEach(y => box(0, y, 0, 162, 14, 162, '#a59475', '#8a7b60', '#bcab8b'));
     box(0, 540, 0, 180, 140, 180, '#efe6d2', '#cbc0a8', '#efe6d2');
     box(0, 680, 0, 200, 24, 200, '#2f4858', '#22353f', '#3f6074');
     box(0, 704, 0, 130, 50, 130, '#2f4858', '#22353f', '#3f6074'); box(0, 754, 0, 60, 60, 60, '#2f4858', '#22353f', '#3f6074');
@@ -1323,7 +1425,12 @@ function drawScenery(b, fov, cx, cy) {
       if (shade) q(0, 1, 0, b.h, 'rgba(0,0,0,0.16)');
       if (far) { q(0, 1, b.h - 10, b.h, '#6b4a2b'); return; }
       if (outside) {
-        for (let y = 40; y < b.h - 10; y += 22) q(0, 1, y, y + 2, 'rgba(0,0,0,0.14)'); // 板の継ぎ目
+        const len = Math.max(b.w, b.d);
+        for (let y = 26, row = 0; y < b.h - 10; y += 26, row++) { // 石積み
+          q(0, 1, y, y + 2.5, 'rgba(60,45,30,0.3)');
+          if (len > 40) for (let u = row % 2 ? 0.25 : 0.6; u < 1; u += 0.7) q(u, u + 2.5 / len, y, Math.min(b.h - 10, y + 26), 'rgba(60,45,30,0.3)');
+          if (row % 3 === 1) q(0.05, 0.4, y + 3, y + 24, 'rgba(255,245,220,0.16)');
+        }
         q(0, 1, 0, 26, '#8a8178'); q(0.48, 0.5, 0, 26, '#6d655d');                  // 石の土台
       } else {
         q(0, 1, 0, 55, '#a9774a'); q(0, 1, 55, 61, '#6b4a2b');                        // 腰板
@@ -1693,7 +1800,7 @@ function drawTeamRoom(fov, cx, hz) { // 天井の照明と床の線
 
 function randomSpot(min) {
   let x, z;
-  do { x = (Math.random() - 0.5) * MAP_LIMIT * 1.75; z = (Math.random() - 0.5) * MAP_LIMIT * 1.75; } while (Math.hypot(x, z) < min);
+  do { x = (Math.random() - 0.5) * MAP_LIMIT * 1.75; z = (Math.random() - 0.5) * MAP_LIMIT * 1.75; } while (Math.hypot(x, z) < min || onSea(x, z, 200));
   return safePos(x, z);
 }
 
@@ -1835,7 +1942,7 @@ function matchReport(won, rank) { // 試合が終わったら1回だけ戦績に
   const record = kills > c.best; if (record) c.best = kills;
   storeSave();
   const sec = Math.round((Date.now() - mstat.t0) / 1000);
-  return `${rank ? rank + '\n' : ''}キル ${kills}${record && kills ? '（自己ベスト！）' : ''} ・ ダメージ ${Math.round(mstat.dmg)} ・ ヘッドショット ${mstat.heads}\n時間 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} ・ +${save.xp - mstat.xp0} XP`;
+  return `${rank ? rank + '\n' : ''}キル ${kills}${record && kills ? '（自己ベスト！）' : ''} ・ ダメージ ${Math.round(mstat.dmg)} ・ ヘッドショット ${mstat.heads}\n時間 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} ・ +${save.xp - mstat.xp0} XP${QCATS.some(c => claimable(c)) ? '\n📋 クエストで報酬を受け取れるよ！' : ''}`;
 }
 function mvpLine() { // チーム戦でいちばん倒した人
   const [name, n] = Object.entries(mstat.tally).sort((a, b) => b[1] - a[1])[0] || ['', 0];
@@ -1843,7 +1950,7 @@ function mvpLine() { // チーム戦でいちばん倒した人
 }
 function startGame(dopa, br = false, team = false, zombie = false) {
   initGame();
-  mstat = { on: true, dmg: 0, heads: 0, t0: Date.now(), xp0: save.xp, tally: {} };
+  mstat = { on: true, dmg: 0, heads: 0, t0: Date.now(), xp0: save.xp, tally: {}, zombie };
   dopaMode = dopa; brMode = br; teamMode = team; zombieMode = zombie; started = true;
   applyQuality();
   if (br) setupIsland();
@@ -2943,7 +3050,7 @@ function drawFloorTexture(fov, cx, hz) {
   if (hgt < 4) return;
   const W = 400, H = Math.max(2, Math.round(hgt * W / VW));
   if (!floorImg || floorImg.width !== W || floorImg.height < H) { floorCv.width = W; floorCv.height = Math.max(H, 260); floorImg = floorCtx.createImageData(W, floorCv.height); }
-  const amp = teamMode ? 55 : brIsland || zombieMode || !brMode ? 190 : player.x > 6000 ? 90 : 150; // 室内や舗装はなめらかに
+  const amp = teamMode ? 55 : brIsland || zombieMode || !brMode ? 190 : player.x > 0 ? 130 : 150; // 室内や舗装はなめらかに
   const d = floorImg.data, c = Math.cos(player.angle), s = Math.sin(player.angle), eye = Math.max(20, player.eyeY);
   for (let j = 0; j < H; j++) {
     const sy = top + (j + 0.5) * hgt / H, rz = eye * fov / Math.max(1, sy - hz);
@@ -3134,7 +3241,7 @@ try {
   if (d && Number.isFinite(d.xp)) save = { xp: Math.max(0, d.xp), skin: SKINS_LIST.some(k => k.id === d.skin) ? d.skin : 'soldier' };
 } catch (e) {}
 const levelOf = () => 1 + Math.floor(save.xp / XP_PER_LEVEL);
-const skinLocked = k => k.pass ? !save.pass.includes(k.pass) : levelOf() < k.lv;
+const skinLocked = k => k.pass ? !save.pass.includes(k.pass) : levelOf() < k.lv && !(save.skins || []).includes(k.id);
 function storeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
 // ===== ショップ（XPを使ってもレベルは下がらない） =====
@@ -3187,7 +3294,14 @@ try {
   if (SKINS_LIST.some(k => k.id === d.skin)) save.skin = d.skin;
 } catch (e) {}
 const passB = () => PASS.reduce((a, [lv, t, v]) => a + (t === 'b' && save.pass.includes(lv) ? v : 0), 0);
-const wallet = () => Math.max(0, (levelOf() - 1) * B_PER_LEVEL + passB() - save.bspent);
+const SKIN_PRICE = { zombie: 400, ninja: 800, robot: 1200, gold: 2500 }; // ショップで買えるスキン
+save.bearn = 0; save.skins = [];
+try {
+  const d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
+  if (Number.isFinite(d.bearn)) save.bearn = Math.max(0, d.bearn);
+  if (Array.isArray(d.skins)) save.skins = Object.keys(SKIN_PRICE).filter(id => d.skins.includes(id));
+} catch (e) {}
+const wallet = () => Math.max(0, (levelOf() - 1) * B_PER_LEVEL + passB() + save.bearn - save.bspent);
 function gunPaint(normal) { // 買った色（標準ならそのまま）
   const c = GUN_COLORS.find(k => k.id === save.color).c;
   return !c ? normal : ANIM_COLORS[c] ? animHsl(c) : c;
@@ -3258,24 +3372,26 @@ const gunColor = id => GUN_COLORS.find(k => k.id === id).c;
 let shopPick = '';
 function shopItems() {
   return [
+    ...SKINS_LIST.filter(k => SKIN_PRICE[k.id]).map(k => ({ key: 'skins' + k.id, id: k.id, have: 'skins', slot: 'skin', name: k.name, price: SKIN_PRICE[k.id], info: `ロビーと試合中の姿が変わる（レベル${k.lv}でもタダでもらえる）`, img: () => skinThumb(k.id) })),
     ...GUNS.filter(g => g.price).map(g => ({ key: 'guns' + g.id, id: g.id, have: 'guns', slot: 'gun', name: g.def.name, price: g.price, info: `${g.info}（胴${g.def.body}・頭${g.def.head}・弾${g.def.maxAmmo}）`, img: () => gunIcon(g.id, gunColor(save.color)) })),
     ...GUN_COLORS.filter(g => g.price).map(g => ({ key: 'colors' + g.id, id: g.id, have: 'colors', slot: 'color', name: g.name, price: g.price, info: '銃の色。見た目だけ変わる', img: () => gunIcon(save.gun, g.c) }))
   ];
 }
+const shopOwned = i => i.have === 'skins' ? !skinLocked(SKINS_LIST.find(k => k.id === i.id)) : save[i.have].includes(i.id);
 function renderShop() {
   const items = shopItems(), now = new Date(), featured = items[now.getDate() % items.length];
   const it = items.find(i => i.key === shopPick) || featured;
   document.getElementById('shop-date').textContent = `${now.getMonth() + 1}/${now.getDate()}`;
   document.getElementById('wallet').textContent = `🅱 ${wallet()} Bバックス`;
-  ['gun-list', 'color-list'].forEach(id => document.getElementById(id).textContent = '');
+  ['shop-skins', 'gun-list', 'color-list'].forEach(id => document.getElementById(id).textContent = '');
   items.forEach(i => {
-    const owned = save[i.have].includes(i.id);
-    tile(document.getElementById(i.have === 'guns' ? 'gun-list' : 'color-list'), {
+    const owned = shopOwned(i);
+    tile(document.getElementById({ skins: 'shop-skins', guns: 'gun-list', colors: 'color-list' }[i.have]), {
       img: i.img(), name: `${i.name}\n${owned ? '' : '🅱' + i.price}`, color: rarity(i.price)[1], sel: i === it, mark: owned ? '✔' : '',
       onClick: () => { shopPick = i.key; buying = ''; renderShop(); }
     });
   });
-  const owned = save[it.have].includes(it.id), [rn, rc] = rarity(it.price), btn = document.getElementById('sp-buy');
+  const owned = shopOwned(it), [rn, rc] = rarity(it.price), btn = document.getElementById('sp-buy');
   document.getElementById('sp-tag').textContent = it === featured ? '★ 今日の注目アイテム' : '';
   document.getElementById('sp-img').src = it.img();
   const rare = document.getElementById('sp-rare'); rare.textContent = rn; rare.className = 'rare'; rare.style.setProperty('--r', rc);
@@ -3291,7 +3407,7 @@ function renderShop() {
       save.bspent += it.price; save[it.have].push(it.id);
       initAudio(); [880, 1320, 1760].forEach((f, i) => tone(f, f, 0.1, 0.12, 'triangle', i * 0.07));
     }
-    buying = ''; save[it.slot] = it.id; storeSave(); applyLoadout(); renderProfile(); renderShop();
+    buying = ''; if (it.slot === 'skin') wearSkin(SKINS_LIST.find(k => k.id === it.id)); else save[it.slot] = it.id; storeSave(); applyLoadout(); renderProfile(); renderShop();
   };
 }
 // ===== ロッカー（右側に大きくキャラを表示） =====
@@ -3306,8 +3422,8 @@ function renderLocker() {
   lists.forEach(l => l.textContent = '');
   const lv = levelOf();
   SKINS_LIST.forEach(k => tile(lists[0], {
-    img: skinThumb(k.id), name: skinLocked(k) ? (k.pass ? `🔒 パス${k.pass}` : `🔒 Lv.${k.lv}`) : k.name, color: rarity(SKIN_RARE[k.id])[1], sel: save.skin === k.id, locked: skinLocked(k),
-    onClick: () => { if (skinLocked(k)) return showLocker(k.name, 'キャラクター', k.pass ? `バトルパスのLv.${k.pass}でもらえる` : `レベル${k.lv}で解放される`, SKIN_RARE[k.id]); wearSkin(k); lockerPick = 'skin'; renderLocker(); }
+    img: skinThumb(k.id), name: skinLocked(k) ? (k.pass ? `🔒 パス${k.pass}` : `🔒 🅱${SKIN_PRICE[k.id]}`) : k.name, color: rarity(SKIN_RARE[k.id])[1], sel: save.skin === k.id, locked: skinLocked(k),
+    onClick: () => { if (skinLocked(k)) return showLocker(k.name, 'キャラクター', k.pass ? `バトルパスのLv.${k.pass}でもらえる` : `ショップで🅱${SKIN_PRICE[k.id]}で買える（レベル${k.lv}でも解放）`, SKIN_RARE[k.id]); wearSkin(k); lockerPick = 'skin'; renderLocker(); }
   }));
   GUNS.filter(g => save.guns.includes(g.id)).forEach(g => tile(lists[1], {
     img: gunIcon(g.id, gunColor(save.color)), name: g.def.name, color: rarity(g.price)[1], sel: save.gun === g.id,
@@ -3340,7 +3456,7 @@ document.getElementById('locker-close').addEventListener('click', () => { locker
 document.getElementById('play-btn').addEventListener('click', () => lockerPanel.style.display = 'none');
 const shopPanel = document.getElementById('shop-panel');
 // カテゴリごとのクエスト（type: play=遊ぶ kill=倒す chest=宝箱 wave=ウェーブ win=勝ち）
-const Q = (key, type, name, goal, xp) => ({ key, type, name, goal, xp });
+const Q = (key, type, name, goal, xp, b = xp) => ({ key, type, name, goal, xp, b }); // b = もらえるBバックス
 const MEDAL_GOALS = [5, 10, 15, 20, 25, 30, 40, 50, 60, 80];
 const QCATS = [
   { id: 'start', name: 'キックスタート', sub: 'まずはここから', color: '#7b2fbf', art: () => skinThumb('soldier'), bonus: 500, list: [
@@ -3349,16 +3465,16 @@ const QCATS = [
   { id: 'medal', name: 'サバイバーメダル', sub: '敵を倒してメダルを集めよう', color: '#0f9aa8', icon: '🏅', bonus: 2000, chain: true,
     list: MEDAL_GOALS.map((n, i) => Q(`m${i + 1}`, 'kill', `メダル ${i + 1} - 敵を${n}体倒す`, n, 100 + i * 50)) },
   { id: 'daily', name: 'デイリー', sub: '毎日0時に新しくなる', color: '#1f8f5f', icon: '📋', bonus: 300, list: [
-    Q('d1', 'play', '今日、試合を2回遊ぶ', 2, 150), Q('d2', 'kill', '今日、敵を15体倒す', 15, 200), Q('d3', 'win', '今日、1回勝つ', 1, 300)] },
+    Q('d0', 'login', 'ログインボーナス（今日ゲームを開く）', 1, 0, 200), Q('d1', 'play', '今日、試合を2回遊ぶ', 2, 150, 250), Q('d2', 'kill', '今日、敵を15体倒す', 15, 200, 350), Q('d3', 'win', '今日、1回勝つ', 1, 300, 500)] },
   { id: 'repeat', name: 'くりかえし', sub: '何回でも挑戦できる', color: '#b5562a', art: () => skinThumb('ninja'), repeat: true, list: [
-    Q('play', 'play', '試合を3回遊ぶ', 3, 150), Q('kill', 'kill', '敵を20体倒す', 20, 250), Q('chest', 'chest', 'バトロワで宝箱を5個開ける', 5, 200),
-    Q('wave', 'wave', 'ゾンビのウェーブを3回クリア', 3, 250), Q('win', 'win', 'チーム戦かバトロワで勝つ', 1, 400)] }
+    Q('play', 'play', '試合を3回遊ぶ', 3, 150, 300), Q('kill', 'kill', '敵を20体倒す', 20, 250, 450), Q('chest', 'chest', 'バトロワで宝箱を5個開ける', 5, 200),
+    Q('wave', 'wave', 'ゾンビのウェーブを3回クリア', 3, 250, 340), Q('win', 'win', 'チーム戦かバトロワで勝つ', 1, 400, 600)] }
 ];
 const ALLQ = QCATS.flatMap(c => c.list);
 save.quests = {}; save.qdone = {}; save.qday = '';
 try {
   const d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
-  ALLQ.forEach(q => { const n = (d.quests || {})[q.key]; if (Number.isFinite(n)) save.quests[q.key] = Math.max(0, Math.min(q.goal, n)); });
+  ALLQ.forEach(q => { const n = (d.quests || {})[q.key]; if (Number.isFinite(n)) save.quests[q.key] = Math.max(0, Math.min(QCATS.find(c => c.repeat).list.includes(q) ? 100000 : q.goal, n)); });
   [...ALLQ.map(q => q.key), ...QCATS.map(c => 'b-' + c.id)].forEach(k => { if ((d.qdone || {})[k] === 1) save.qdone[k] = 1; });
   if (typeof d.qday === 'string') save.qday = d.qday.slice(0, 10);
 } catch (e) {}
@@ -3377,7 +3493,7 @@ function quest(type) {
   dailyReset();
   let finished = '';
   QCATS.forEach(c => c.list.forEach((q, i) => {
-    if (q.type !== type || save.qdone[q.key] || !unlocked(c, i) || questN(q) >= q.goal) return;
+    if (q.type !== type || save.qdone[q.key] || !unlocked(c, i) || (!c.repeat && questN(q) >= q.goal)) return;
     save.quests[q.key] = questN(q) + 1;
     if (questN(q) === q.goal) finished = q.name;
   }));
@@ -3390,22 +3506,23 @@ function markQuests() {
 }
 const questPanel = document.getElementById('quest-panel');
 let qcat = 'start';
-function claimXp(xp) {
+function claimXp(xp, b = xp) {
   initAudio(); [784, 1175, 1568].forEach((f, i) => tone(f, f, 0.12, 0.12, 'triangle', i * 0.08));
-  addXp(xp); storeSave(); markQuests(); renderQuests();
+  save.bearn += b; if (xp) addXp(xp); storeSave(); renderProfile(); markQuests(); renderQuests();
 }
-function questRow(name, n, goal, xp, onClaim, done, cls = '') {
+function questRow(name, n, goal, xp, onClaim, done, cls = '', b$ = xp) {
   const el = (tag, c, text) => { const e = document.createElement(tag); e.className = c; if (text !== undefined) e.textContent = text; return e; };
   const row = el('div', 'q-row ' + cls), info = el('div', 'q-info', name), bar = el('div', 'quest-bar');
   bar.appendChild(el('i', '')).style.width = `${Math.min(1, n / goal) * 100}%`;
-  info.append(bar, el('div', 'q-num', done ? '✔ 受け取り済み' : `${Math.min(n, goal)} / ${goal}`));
-  const badge = el('div', 'xp-badge', 'XP'); badge.appendChild(el('b', '', String(xp)));
+  info.append(bar, el('div', 'q-num', done ? '✔ 受け取り済み' : `${Math.min(n, goal)} / ${goal}${n >= goal * 2 ? `（${Math.floor(n / goal)}回分）` : ''}`));
+  const badge = el('div', 'xp-badge', xp ? 'XP' : 'Bバックス'); badge.appendChild(el('b', '', xp ? String(xp) : `🅱${b$}`));
+  if (xp) badge.appendChild(el('span', '', `+🅱${b$}`));
   row.append(info, badge);
   if (!done && n >= goal) { const b = el('button', 'q-claim', '受け取る'); b.addEventListener('click', onClaim); row.appendChild(b); }
   return row;
 }
 function renderQuests() {
-  dailyReset();
+  quest('login');
   const cats = document.getElementById('q-cats'), list = document.getElementById('quest-list'), bonus = document.getElementById('q-bonus');
   cats.textContent = list.textContent = bonus.textContent = '';
   QCATS.forEach(c => {
@@ -3433,16 +3550,16 @@ function renderQuests() {
     }
     list.appendChild(questRow(q.name, save.qdone[q.key] ? q.goal : questN(q), q.goal, q.xp, () => {
       if (save.qdone[q.key] || questN(q) < q.goal) return;
-      if (c.repeat) save.quests[q.key] = 0; else save.qdone[q.key] = 1;
-      claimXp(q.xp);
-    }, !!save.qdone[q.key]));
+      if (c.repeat) save.quests[q.key] = questN(q) - q.goal; else save.qdone[q.key] = 1;
+      claimXp(q.xp, q.b);
+    }, !!save.qdone[q.key], '', q.b));
   });
 }
 const closeQuests = () => { questPanel.style.display = 'none'; };
 document.getElementById('quest-btn').addEventListener('click', () => { lockerPanel.style.display = shopPanel.style.display = 'none'; qcat = (QCATS.find(c => claimable(c)) || QCATS.find(c => c.id === qcat)).id; renderQuests(); questPanel.style.display = 'flex'; markTab('quest-btn'); });
 document.getElementById('quest-close').addEventListener('click', () => { closeQuests(); markTab('play-tab'); });
 ['play-tab', 'locker-btn', 'shop-btn', 'play-btn'].forEach(id => document.getElementById(id).addEventListener('click', closeQuests));
-dailyReset(); markQuests();
+dailyReset(); quest('login');
 const passPanel = document.getElementById('pass-panel'), statsPanel = document.getElementById('stats-panel');
 const passReady = () => PASS.filter(([lv]) => levelOf() >= lv && !save.pass.includes(lv));
 function markPass() { const n = passReady().length; document.getElementById('pass-btn').textContent = n ? `バトルパス 🔴${n}` : 'バトルパス'; }
@@ -4533,8 +4650,8 @@ function loop(now = performance.now()) {
       const s = Math.sin(player.angle), c = Math.cos(player.angle), spd = drop > 0 ? 12 : isZoomed ? player.speed * 0.55 : player.speed * (sprint && f > 0 ? 1.55 : 1);
       const spdNow = spd * slow;
       const vx = (s * f + c * r) * spdNow, vz = (c * f - s * r) * spdNow;
-      if (drop > 0 ? Math.abs(player.x + vx) < MAP_LIMIT - 100 : !hitBld(player.x + vx, player.z, 35)) player.x += vx;
-      if (drop > 0 ? Math.abs(player.z + vz) < MAP_LIMIT - 100 : !hitBld(player.x, player.z + vz, 35)) player.z += vz;
+      if (drop > 0 ? Math.abs(player.x + vx) < MAP_LIMIT - 100 && !onSea(player.x + vx, player.z, 100) : !hitBld(player.x + vx, player.z, 35)) player.x += vx;
+      if (drop > 0 ? Math.abs(player.z + vz) < MAP_LIMIT - 100 && !onSea(player.x, player.z + vz, 100) : !hitBld(player.x, player.z + vz, 35)) player.z += vz;
     }
   }
 
@@ -4789,6 +4906,11 @@ function loop(now = performance.now()) {
   ctx.beginPath();
   ctx.arc(mmX + cCam.rx * scM, mmY - cCam.rz * scM, stormRadius * scM, 0, Math.PI * 2);
   ctx.stroke();
+  if (brMode && !brIsland) { // 島の形
+    ctx.strokeStyle = '#4fc3f7'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 72; i++) { const a = i / 36 * Math.PI, v = toCam(Math.cos(a) * coast(a), 0, Math.sin(a) * coast(a)); ctx[i ? 'lineTo' : 'moveTo'](mmX + v.rx * scM, mmY - v.rz * scM); }
+    ctx.stroke();
+  }
 
   ctx.fillStyle = 'rgba(255,255,255,0.25)';
   buildings.forEach(b => {
